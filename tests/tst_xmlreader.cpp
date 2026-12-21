@@ -246,6 +246,31 @@ private slots:
         QVERIFY(!book.html.contains("<b> &"));
     }
 
+    void osisIdsAcrossFormats()
+    {
+        using F = xmlReader::Format;
+        QCOMPARE(xmlReader::osisIdForBook(F::TanachXml, "Genesis.xml"), QString("Gen"));
+        QCOMPARE(xmlReader::osisIdForBook(F::TanachXml, "Samuel_1.xml"), QString("1Sam"));
+        QCOMPARE(xmlReader::osisIdForBook(F::TanachXml, "Song_of_Songs.xml"), QString("Song"));
+        QCOMPARE(xmlReader::osisIdForBook(F::TanachXml, "Chronicles_2.xml"), QString("2Chr"));
+        QCOMPARE(xmlReader::osisIdForBook(F::SblgntXml, "Mt"), QString("Matt"));
+        QCOMPARE(xmlReader::osisIdForBook(F::SblgntXml, "Lu"), QString("Luke"));
+        QCOMPARE(xmlReader::osisIdForBook(F::SblgntXml, "Jam"), QString("Jas"));
+        QCOMPARE(xmlReader::osisIdForBook(F::SblgntXml, "Re"), QString("Rev"));
+        QCOMPARE(xmlReader::osisIdForBook(F::SimpleBibleXml, "Exod"), QString("Exod"));
+        QCOMPARE(xmlReader::osisIdForBook(F::SimpleBibleXml, "matt"), QString("Matt"));
+        QVERIFY(xmlReader::osisIdForBook(F::SimpleBibleXml, "Tob").isEmpty());
+        QVERIFY(xmlReader::osisIdForBook(F::TanachXml, "TanachIndex.xml").isEmpty());
+
+        // readBooks() fills the id for every format
+        const QString bibles = path("bibles");
+        for(const BibleBook &book : xmlReader::readBooks(bibles + "/tanach-xml", F::TanachXml))
+            QVERIFY2(!book.osisId.isEmpty(), qPrintable(book.key));
+        const auto greek = xmlReader::readBooks(bibles + "/SBLGNTxml/sblgnt.xml", F::SblgntXml);
+        QCOMPARE(greek.first().osisId, QString("Matt"));
+        QCOMPARE(greek.last().osisId, QString("Mark"));
+    }
+
     void unknownBookAndBrokenXmlReportErrors()
     {
         const RenderedBook missing = xmlReader::renderBook(path("bibles/eng.xml"),

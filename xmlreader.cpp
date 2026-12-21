@@ -368,6 +368,27 @@ const char *const kTanachOrder[] = {
     "Ezra","Nehemiah","Chronicles_1","Chronicles_2"
 };
 
+// OSIS ids of kTanachOrder (same order).
+const char *const kTanachOsis[] = {
+    "Gen","Exod","Lev","Num","Deut","Josh","Judg",
+    "1Sam","2Sam","1Kgs","2Kgs","Isa","Jer","Ezek",
+    "Hos","Joel","Amos","Obad","Jonah","Mic","Nah","Hab",
+    "Zeph","Hag","Zech","Mal","Ps","Prov","Job",
+    "Song","Ruth","Lam","Eccl","Esth","Dan",
+    "Ezra","Neh","1Chr","2Chr"
+};
+static_assert(sizeof(kTanachOsis) == sizeof(kTanachOrder), "Tanach tables differ");
+
+// Book ids of the SBLGNT XML edition and their OSIS ids.
+const OsisBook kSblgntOsis[] = {
+    {"Mt","Matt"},{"Mk","Mark"},{"Lu","Luke"},{"Jn","John"},{"Ac","Acts"},
+    {"Ro","Rom"},{"1Co","1Cor"},{"2Co","2Cor"},{"Gal","Gal"},{"Eph","Eph"},
+    {"Php","Phil"},{"Col","Col"},{"1Th","1Thess"},{"2Th","2Thess"},{"1Tim","1Tim"},
+    {"2Tim","2Tim"},{"Tit","Titus"},{"Phm","Phlm"},{"Heb","Heb"},{"Jam","Jas"},
+    {"1Pe","1Pet"},{"2Pe","2Pet"},{"1Jn","1John"},{"2Jn","2John"},{"3Jn","3John"},
+    {"Jud","Jude"},{"Re","Rev"}
+};
+
 QString tanachDisplayName(QString stem)
 {
     // "Samuel_1" -> "1 Samuel", "Song_of_Songs" -> "Song of Songs"
@@ -522,7 +543,41 @@ QString xmlReader::osisBookName(const QString &osisId)
     return osisId;
 }
 
+QString xmlReader::osisIdForBook(Format format, const QString &bookKey)
+{
+    QString candidate = bookKey;
+    if(format == Format::TanachXml){
+        const QString stem = bookKey.endsWith(QLatin1String(".xml"), Qt::CaseInsensitive)
+                                 ? bookKey.chopped(4) : bookKey;
+        for(size_t i = 0; i < std::size(kTanachOrder); ++i)
+            if(stem.compare(QLatin1String(kTanachOrder[i]), Qt::CaseInsensitive) == 0)
+                return QString::fromLatin1(kTanachOsis[i]);
+        return QString();
+    }
+    if(format == Format::SblgntXml){
+        for(const OsisBook &book : kSblgntOsis)
+            if(bookKey.compare(QLatin1String(book.id), Qt::CaseInsensitive) == 0)
+                return QString::fromLatin1(book.name);
+        // Fall through: some editions already use OSIS ids.
+    }
+    for(const OsisBook &book : kOldTestament)
+        if(candidate.compare(QLatin1String(book.id), Qt::CaseInsensitive) == 0)
+            return QString::fromLatin1(book.id);
+    for(const OsisBook &book : kNewTestament)
+        if(candidate.compare(QLatin1String(book.id), Qt::CaseInsensitive) == 0)
+            return QString::fromLatin1(book.id);
+    return QString();
+}
+
 QList<BibleBook> xmlReader::readBooks(const QString &path, Format format)
+{
+    QList<BibleBook> books = readBookList(path, format);
+    for(BibleBook &book : books)
+        book.osisId = osisIdForBook(format, book.key);
+    return books;
+}
+
+QList<BibleBook> xmlReader::readBookList(const QString &path, Format format)
 {
     QList<BibleBook> books;
 

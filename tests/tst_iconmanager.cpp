@@ -40,7 +40,8 @@ private:
     QTemporaryDir settingsDir;
     const QStringList toolbarIcons = {"book-open", "book-plus", "file-plus", "folder-open", "save",
                                       "printer", "copy", "scissors", "clipboard-paste", "undo-2",
-                                      "redo-2", "zoom-in", "zoom-out", "search", "settings"};
+                                      "redo-2", "zoom-in", "zoom-out", "search", "settings",
+                                      "chevron-left", "chevron-right"};
 
 private slots:
     void initTestCase()

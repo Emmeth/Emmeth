@@ -35,6 +35,11 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
+    /** Opens a resource in a new bible MDI window. */
+    BibleWindow *openBible(const BibleResource &resource, const QString &bookKey = QString());
+    /** Opens a bible XML file (registered or not) in a new window. */
+    BibleWindow *openBibleFile(const QString &fileName);
+
     /**
      * @brief
      *
@@ -309,10 +314,6 @@ private:
      */
     QStringList openFilesDialog();
 
-    /** Opens a resource in a new bible MDI window. */
-    BibleWindow *openBible(const BibleResource &resource, const QString &bookKey = QString());
-    /** Opens a bible XML file (registered or not) in a new window. */
-    BibleWindow *openBibleFile(const QString &fileName);
     /** Shows the resource selection and opens the chosen bible. */
     BibleWindow *chooseAndOpenBible(bool offerDefault = false);
     /** Opens the default bible of a role or offers the selection. */

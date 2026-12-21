@@ -138,6 +138,8 @@ qt_add_resources(emmeth_core "lucide_icons"
     FILES
         assets/icons/lucide/book-open.svg
         assets/icons/lucide/book-plus.svg
+        assets/icons/lucide/chevron-left.svg
+        assets/icons/lucide/chevron-right.svg
         assets/icons/lucide/clipboard-paste.svg
         assets/icons/lucide/copy.svg
         assets/icons/lucide/file-plus.svg
@@ -214,6 +216,7 @@ if(BUILD_TESTING)
 
     emmeth_add_test(tst_xmlreader          tests/tst_xmlreader.cpp          XMLReaderTest)
     emmeth_add_test(tst_navigation         tests/tst_navigation.cpp         NavigationTest)
+    emmeth_add_test(tst_biblewindow        tests/tst_biblewindow.cpp        BibleWindowTest)
     emmeth_add_test(tst_documentsave       tests/tst_documentsave.cpp       DocumentSaveTest)
     emmeth_add_test(tst_htmlroundtrip      tests/tst_htmlroundtrip.cpp      HtmlRoundtripTest)
     emmeth_add_test(tst_pathmanager        tests/tst_pathmanager.cpp        PathManagerTest)

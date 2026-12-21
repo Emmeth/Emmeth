@@ -12,6 +12,7 @@ struct BibleBook
     QString key;        ///< stable key inside the resource (file name or book id)
     QString name;       ///< display name
     QString file;       ///< file containing the book
+    QString osisId;     ///< canonical OSIS book id ("Gen", "Matt"); empty if unknown
     bool oldTestament = false;
     bool newTestament = false;
 };
@@ -110,7 +111,15 @@ public:
     static bool isNewTestamentBook(const QString &osisId);
     static QString osisBookName(const QString &osisId);
 
+    /**
+     * Canonical OSIS id of a book key of the given format ("Genesis.xml",
+     * SBLGNT "Mt", "<bible>" "Gen"); empty if the book is not known.
+     * Used to keep the passage when switching between resources.
+     */
+    static QString osisIdForBook(Format format, const QString &bookKey);
+
 private:
+    static QList<BibleBook> readBookList(const QString &path, Format format);
     static RenderedBook renderTanachBook(const QString &fileName);
     static RenderedBook renderSblgntBook(const QString &fileName, const QString &bookKey);
     static RenderedBook renderSimpleBibleBook(const QString &fileName, const QString &bookKey);
