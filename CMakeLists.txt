@@ -97,6 +97,7 @@ set(EMMETH_RESOURCES
     strings.qrc
     gpl.qrc
     files.qrc
+    lucide.qrc
 )
 
 # --- macOS bundle configuration ---

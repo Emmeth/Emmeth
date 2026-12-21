@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/icons/lucide">
+        <file alias="book-open.svg">assets/icons/lucide/book-open.svg</file>
+    </qresource>
+</RCC>

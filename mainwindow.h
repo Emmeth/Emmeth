@@ -13,6 +13,7 @@
 #include <QStandardPaths>
 #include <QWidget>
 #include <QMdiSubWindow>
+#include <QToolButton>
 #include "defaultbiblesettings.h"
 
 class TextEditor;
@@ -170,6 +171,9 @@ private:
     QMdiArea *mdiArea; /**< TODO: describe */
     QGridLayout *gridLayout; /**< TODO: describe */
     QMenu *menuBibles = nullptr; /**< Library > Bibles, built from the registry */
+    QMenu *menuDefaultBibles = nullptr; /**< Configured default bibles */
+    QAction *actionOpenDefaultBible = nullptr;
+    QToolButton *bibleToolButton = nullptr;
     QString book; /**< TODO: describe */
     QString library; /**< TODO: describe */
     QString libraryDirectory; /**< TODO: describe */
@@ -312,6 +316,9 @@ private:
     void openStartupBible();
     void rebuildBibleMenu();
     void showBibleSettings();
+    /** Toolbar button (MenuButtonPopup) and menu entries for bibles. */
+    void createBibleActions();
+    void rebuildDefaultBiblesMenu();
 
     /** Editor of the active MDI window, or nullptr. */
     TextEditor *activeTextEditor() const;

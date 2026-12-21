@@ -115,6 +115,7 @@ MainWindow::MainWindow(QWidget *parent) :
     // Bibles are managed by the resource registry.
     connect(ResourceRegistry::instance(), &ResourceRegistry::resourcesChanged,
             this, &MainWindow::rebuildBibleMenu);
+    createBibleActions();
     addBooksToMenuBar();
 
     // Edit actions always act on the active MDI window.
@@ -730,6 +731,9 @@ void MainWindow::addBooksToMenuBar(){
             openBible(resource);
     });
 
+    menuLibrary->addAction(actionOpenDefaultBible);
+    menuLibrary->addMenu(menuDefaultBibles);
+    menuLibrary->addSeparator();
     menuLibrary->addAction(chooseBible);
     menuLibrary->addAction(addBible);
     menuLibrary->addSeparator();
@@ -739,6 +743,80 @@ void MainWindow::addBooksToMenuBar(){
     menuLibrary->addMenu(menuOther);
 
     rebuildBibleMenu();
+}
+
+void MainWindow::createBibleActions()
+{
+    actionOpenDefaultBible = new QAction(QIcon(":/icons/lucide/book-open.svg"),
+                                         tr("Open &Default Bible"), this);
+    actionOpenDefaultBible->setObjectName("actionOpenDefaultBible");
+    actionOpenDefaultBible->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_B));
+    actionOpenDefaultBible->setToolTip(tr("Open the general default bible in a new window"));
+    actionOpenDefaultBible->setStatusTip(actionOpenDefaultBible->toolTip());
+    connect(actionOpenDefaultBible, &QAction::triggered, this, [this]{
+        openDefaultBible(DefaultBibleSettings::General);
+    });
+
+    menuDefaultBibles = new QMenu(tr("Default &Bibles"), this);
+    menuDefaultBibles->setObjectName("menuDefaultBibles");
+    // Rebuilt on every opening so it always reflects the settings.
+    connect(menuDefaultBibles, &QMenu::aboutToShow, this, &MainWindow::rebuildDefaultBiblesMenu);
+    rebuildDefaultBiblesMenu();
+
+    bibleToolButton = new QToolButton(this);
+    bibleToolButton->setObjectName("bibleToolButton");
+    bibleToolButton->setPopupMode(QToolButton::MenuButtonPopup);
+    bibleToolButton->setDefaultAction(actionOpenDefaultBible);
+    bibleToolButton->setMenu(menuDefaultBibles);
+
+    QAction *first = ui->toolBar->actions().value(0);
+    ui->toolBar->insertWidget(first, bibleToolButton);
+    ui->toolBar->insertSeparator(first);
+}
+
+void MainWindow::rebuildDefaultBiblesMenu()
+{
+    menuDefaultBibles->clear();
+    ResourceRegistry *registry = ResourceRegistry::instance();
+
+    const auto roles = DefaultBibleSettings::roles();
+    for(DefaultBibleSettings::Role role : roles){
+        const auto resolution = DefaultBibleSettings::resolve(role, *registry);
+        QString text;
+        switch(resolution.status){
+        case DefaultBibleSettings::Status::Ok:
+            text = tr("%1: %2").arg(DefaultBibleSettings::roleLabel(role),
+                                    resolution.resource.displayName());
+            break;
+        case DefaultBibleSettings::Status::NotConfigured:
+            text = tr("%1: not configured\u2026").arg(DefaultBibleSettings::roleLabel(role));
+            break;
+        case DefaultBibleSettings::Status::Missing:
+            text = tr("%1: missing (%2)\u2026").arg(DefaultBibleSettings::roleLabel(role),
+                                                    resolution.resourceId);
+            break;
+        }
+        QAction *action = menuDefaultBibles->addAction(text);
+        action->setData(DefaultBibleSettings::roleKey(role));
+        if(role == DefaultBibleSettings::General)
+            menuDefaultBibles->addSeparator();
+        // Each entry opens a new bible window; without a usable
+        // configuration the resource selection is offered instead.
+        connect(action, &QAction::triggered, this, [this, role]{ openDefaultBible(role); });
+    }
+
+    menuDefaultBibles->addSeparator();
+    QAction *choose = menuDefaultBibles->addAction(tr("Choose Bible\u2026"));
+    connect(choose, &QAction::triggered, this, [this]{ chooseAndOpenBible(); });
+    QAction *add = menuDefaultBibles->addAction(tr("Add Local Bible\u2026"));
+    connect(add, &QAction::triggered, this, [this]{
+        const BibleResource resource =
+            BibleChooserDialog::addLocalBible(ResourceRegistry::instance(), this);
+        if(resource.isValid())
+            openBible(resource);
+    });
+    QAction *configure = menuDefaultBibles->addAction(tr("Configure Default Bibles\u2026"));
+    connect(configure, &QAction::triggered, this, &MainWindow::showBibleSettings);
 }
 
 void MainWindow::rebuildBibleMenu()
