@@ -56,6 +56,8 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QSaveFile>
+#include <QSettings>
+#include <QStringConverter>
 #include <QTextEdit>
 #include "thememanager.h"
 
@@ -105,15 +107,9 @@ MainWindow::MainWindow(QWidget *parent) :
         connect(tm, &ThemeManager::themeChanged, updateChecked);
     }
 
-    //set additional information for the application.
-    QApplication::setApplicationName("Emmeth");
-    QApplication::setOrganizationDomain("emmeth.org");
-    //QApplication::setOrganizationName("Emmeth"); //not needed for now, changes the libary path
-    QApplication::setApplicationVersion("0.1");
-
-    //set default shortcuts
-    QShortcut *shortcutCopy = new QShortcut(QKeySequence("Ctrl+Ü"), this);
-    QObject::connect(shortcutCopy, SIGNAL(activated()), this, SLOT(copy()));
+    QSettings settings;
+    restoreGeometry(settings.value("window/geometry").toByteArray());
+    restoreState(settings.value("window/state").toByteArray());
 }
 
 /**
@@ -221,6 +217,30 @@ bool MainWindow::save(QString fileName)
         return saveAs();
     }
 
+    if(!textEdit){
+        QMessageBox::warning(this, tr("Error"), tr("No document is open."));
+        return false;
+    }
+
+    if(fileName.contains("/library/bibles/") || fileName.endsWith(".xml", Qt::CaseInsensitive)){
+        QMessageBox::warning(this, tr("Error"),
+            tr("Cannot overwrite Bible resources.\nUse Save As to save to a different location."));
+        return false;
+    }
+
+    if(fileName.endsWith(".txt", Qt::CaseInsensitive) && !textEdit->toPlainText().isEmpty()){
+        if(textEdit->toHtml().contains("<b>") || textEdit->toHtml().contains("<i>")
+           || textEdit->toHtml().contains("<u>") || textEdit->toHtml().contains("font-")){
+            auto answer = QMessageBox::question(this, tr("Format Loss"),
+                tr("Saving as plain text will lose formatting.\nSave as HTML instead?"),
+                QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+            if(answer == QMessageBox::Yes)
+                return saveAs();
+            if(answer == QMessageBox::Cancel)
+                return false;
+        }
+    }
+
     QSaveFile file(fileName);
     if(!file.open(QIODevice::WriteOnly | QIODevice::Text)){
         QMessageBox::warning(this, tr("Error"),
@@ -229,6 +249,8 @@ bool MainWindow::save(QString fileName)
     }
 
     QTextStream out(&file);
+    out.setEncoding(QStringConverter::Utf8);
+
     if(fileName.endsWith(".html", Qt::CaseInsensitive)
        || fileName.endsWith(".htm", Qt::CaseInsensitive)){
         out << textEdit->toHtml();
@@ -243,6 +265,7 @@ bool MainWindow::save(QString fileName)
     }
 
     fileSaveName = fileName;
+    textEdit->document()->setModified(false);
     statusBar()->showMessage(tr("File saved"), 3000);
     return true;
 }
@@ -449,6 +472,10 @@ void MainWindow::closeEvent(QCloseEvent *event){
             return;
         }
     }
+    QSettings settings;
+    settings.setValue("window/geometry", saveGeometry());
+    settings.setValue("window/state", saveState());
+
     QList<QDialog *> allDialogs = findChildren<QDialog *>();
     for(int i = 0; i < allDialogs.size(); ++i) {
         allDialogs.at(i)->close();
@@ -829,89 +856,71 @@ void MainWindow::on_action_Fullscreen_triggered()
 
 void MainWindow::on_action_Cascade_triggered()
 {
-    mdiArea->cascadeSubWindows();
+    if(mdiArea) mdiArea->cascadeSubWindows();
 }
 
 void MainWindow::on_action_Tile_triggered()
 {
-    mdiArea->tileSubWindows();
+    if(mdiArea) mdiArea->tileSubWindows();
 }
 
 void MainWindow::on_actionZoomIn_triggered()
 {
+    if(!textEdit) return;
     QFont font = textEdit->font();
-    int size = font.pointSize();
-    qDebug() << size;
-    font.setPointSize(size + 1);
+    font.setPointSize(font.pointSize() + 1);
     textEdit->setFont(font);
 }
 
 void MainWindow::on_actionZoomOut_triggered()
 {
+    if(!textEdit) return;
     QFont font = textEdit->font();
-    int size = font.pointSize();
-    qDebug() << size;
-    size = size-1;
-    if(size <= 8){
-        size = 8;
-    }
+    int size = qMax(8, font.pointSize() - 1);
     font.setPointSize(size);
     textEdit->setFont(font);
 }
 
 void MainWindow::on_actionZoomOriginal_triggered()
 {
+    if(!textEdit) return;
     QFont font = textEdit->font();
     font.setPointSize(12);
     textEdit->setFont(font);
 }
 
 void MainWindow::getBookNames()
-{   // adds the names of the bible books
-    //for WLC first
-    //TODO: what if the text does not contain all the bible books, like the WLC?
+{
+    libraryBasePath = QCoreApplication::applicationDirPath()
+        + "/../../../../../../library/bibles/tanach-xml/";
+    QDir dir(libraryBasePath);
 
-    QStringList bookNames = (QStringList()
-                             << "Genesis"
-                             << "Exodus"
-                             << "Leviticus"
-                             << "Numbers"
-                             << "Deuteronomy"
-                             << "Joshua"
-                             << "Judges"
-                             << "Ruth"
-                             << "1 Samuel"
-                             << "2 Samuel"
-                             << "1 Kings"
-                             << "2 Kings"
-                             << "1 Chronicles"
-                             << "2 Chronicles"
-                             << "Ezra"
-                             << "Nehemiah"
-                             << "Esther"
-                             << "Job"
-                             << "Psalms"
-                             << "Proverbs"
-                             << "Ecclesiastes"
-                             << "Song of Songs"
-                             << "Isaiah"
-                             << "Jeremiah"
-                             << "Lamentations"
-                             << "Ezekiel"
-                             << "Daniel"
-                             << "Hosea"
-                             << "Joel"
-                             << "Amos"
-                             << "Obadiah"
-                             << "Jonah"
-                             << "Micah"
-                             << "Nahum"
-                             << "Habakkuk"
-                             << "Zephaniah"
-                             << "Haggai"
-                             << "Zechariah"
-                             << "Malachi");
+    if(!dir.exists()){
+        qDebug() << "Library path not found:" << dir.absolutePath();
+        return;
+    }
 
+    QStringList xmlFiles = dir.entryList({"*.xml"}, QDir::Files, QDir::Name);
+    QStringList bookNames;
+    for(const QString &file : xmlFiles){
+        QString name = file.chopped(4);
+        if(name.startsWith("Tanach") || name.endsWith(".DH"))
+            continue;
+        if(name.contains("_")){
+            int lastUnderscore = name.lastIndexOf('_');
+            QString suffix = name.mid(lastUnderscore + 1);
+            bool isNumber = false;
+            suffix.toInt(&isNumber);
+            if(isNumber){
+                QString base = name.left(lastUnderscore);
+                base.replace("_", " ");
+                name = suffix + " " + base;
+            } else {
+                name.replace("_", " ");
+            }
+        }
+        bookNames << name;
+    }
     cmbBook->insertItems(0, bookNames);
 }
 
@@ -925,7 +934,7 @@ void MainWindow::bookNameChanged(){
 
 void MainWindow::changeBook(){
     bookName = cmbBook->currentText();
-    if(bookName.isEmpty())
+    if(bookName.isEmpty() || libraryBasePath.isEmpty())
         return;
 
     QString xmlName = bookName;
@@ -938,15 +947,13 @@ void MainWindow::changeBook(){
     xmlName.replace(" ", "_");
     xmlName.append(".xml");
 
-    QString libraryPath = QCoreApplication::applicationDirPath()
-        + "/../../../../../../library/bibles/tanach-xml/";
-    QDir pathLibrary(libraryPath);
-    if(pathLibrary.exists()){
-        QString fileName = pathLibrary.absoluteFilePath(xmlName);
-        qDebug() << "Loading book:" << fileName;
+    QDir dir(libraryBasePath);
+    QString fileName = dir.absoluteFilePath(xmlName);
+    if(QFile::exists(fileName)){
         loadFile(fileName);
     } else {
-        qDebug() << "Library path not found:" << pathLibrary.absolutePath();
+        qWarning() << "Book file not found:" << fileName;
+        statusBar()->showMessage(tr("Book file not found"), 3000);
     }
 }
 
@@ -1197,22 +1204,21 @@ void MainWindow::on_action_New_triggered()
 }
 
 void MainWindow::cut(){
-    textEdit->cut();
+    if(textEdit) textEdit->cut();
 }
 
 void MainWindow::copy(){
-    textEdit->copy();
+    if(textEdit) textEdit->copy();
 }
 
 void MainWindow::paste(){
-    //TODO
+    if(textEdit) textEdit->paste();
 }
 
 void MainWindow::showContextMenu(const QPoint &pt){
+    if(!textEdit) return;
     QMenu *contextMenu = textEdit->createStandardContextMenu();
-    contextMenu->addAction("clear");
     contextMenu->exec(textEdit->mapToGlobal(pt));
-    //textEdit->setContextMenuPolicy(Qt::CustomContextMenu);
     delete contextMenu;
 }
 

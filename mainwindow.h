@@ -195,6 +195,7 @@ private:
     QFile file; /**< TODO: describe */
     QString fileName; /** The name of the file to be loaded. */
     QString bookName;
+    QString libraryBasePath;
     QStringList chapterVerses;
     QFont font;
 
