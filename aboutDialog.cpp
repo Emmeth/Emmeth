@@ -40,13 +40,13 @@ AboutDialog::AboutDialog(QWidget *parent) : QWidget (parent)
     QString versionNumber = QCoreApplication::applicationVersion();
 
     QString versionInfo = "<h2>Version info:\n</h2> "+ versionNumber +" (unstable,";
-    QChar c = (0x03B1);
+    QChar c(0x03B1);
     versionInfo += c;
     versionInfo += ")";
     QLabel *labelCopyright = new QLabel(versionInfo);
     layout->addWidget(labelCopyright);
     QString copyright = " Benjamin Schnabel, et al., ";
-    c = (0x00a9);
+    c = QChar(0x00A9);
     QString developers = "<h2>Developers</h2>\n";
     QDate year;
     copyright  = developers + c + copyright + year.currentDate().toString("yyyy");
@@ -68,9 +68,11 @@ AboutDialog::AboutDialog(QWidget *parent) : QWidget (parent)
     //TODO
     //change file path to Application Directory
     QFile gplFile("://GPL3.txt");
-    gplFile.open(QIODevice::ReadOnly);
-    QString gplString = gplFile.readAll();
-    gplFile.close();
+    QString gplString;
+    if(gplFile.open(QIODevice::ReadOnly)) {
+        gplString = gplFile.readAll();
+        gplFile.close();
+    }
 
     QLabel *gplLabel = new QLabel(gplString);
     QScrollArea *scrollArea = new QScrollArea();

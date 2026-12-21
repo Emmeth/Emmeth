@@ -41,7 +41,7 @@
 #include <QGridLayout>
 #include <QMdiArea>
 #include <QMdiSubWindow>
-#include <jsonparser.h>
+#include "jsonparser.h"
 #include <QtPrintSupport/QPrinter>
 #include <QtPrintSupport/QPrintDialog>
 #include <QtPrintSupport/QPageSetupDialog>
@@ -50,8 +50,8 @@
 #include <QTextStream>
 #include <QSplashScreen>
 #include <QTimer>
-#include <settingsdialog.h>
-#include <logindialog.h>
+#include "settingsdialog.h"
+#include "logindialog.h"
 #include <QDir>
 #include <QAction>
 #include <QTextEdit>
@@ -205,7 +205,8 @@ bool MainWindow::save(QString fileName)
 
     QFile file(fileName);
     try{
-        file.open(QIODevice::WriteOnly);
+        if(!file.open(QIODevice::WriteOnly))
+            return false;
         QDataStream out(&file);
         file.close();
         qDebug() << "File succesfull written";  //success
@@ -888,8 +889,8 @@ void MainWindow::changeBook(){
     bookName = cmbBook->currentText();
     //check if number is at the beginning.
     if(!bookName.isEmpty()){
-        if(bookName.at(1) == ("1" || "2")){
-            QString number = bookName.at(1);
+        if(bookName.at(0) == QLatin1Char('1') || bookName.at(0) == QLatin1Char('2')){
+            QString number(bookName.at(0));
             bookName.remove(0,2);
             bookName.append(" ");
             bookName.append(number);

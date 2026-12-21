@@ -46,7 +46,10 @@ QString xmlReader::load(QString fileName){
     try {
         qDebug() << "Reading xml file: " << fileName;
         QFile xmlFile(fileName);
-        xmlFile.open(QIODevice::ReadOnly|QIODevice::Text);
+        if(!xmlFile.open(QIODevice::ReadOnly|QIODevice::Text)) {
+            qDebug() << "Error opening file:" << fileName;
+            return QString();
+        }
 
         QXmlStreamReader xml;
         xml.setDevice(&xmlFile);
@@ -114,7 +117,7 @@ QString xmlReader::load(QString fileName){
                 if(xml.name() == "v"){
                     QXmlStreamAttributes attr = xml.attributes();
                     result += "<a id=\"c";
-                    result += currentChapter + "_v";
+                    result += QString::number(currentChapter) + "_v";
                     result += attr.first().value().toString();
                     result += "\"><b style=\"color:";
                     result += verseColor;
@@ -183,8 +186,10 @@ QString xmlReader::loadInfo(QString fileName){
     //QFileInfo fi(fileName);
     qDebug() << fileName;
     QFile xmlFile(fileName);
-    //() << fi.completeBaseName();
-    xmlFile.open(QIODevice::ReadOnly|QIODevice::Text);
+    if(!xmlFile.open(QIODevice::ReadOnly|QIODevice::Text)) {
+        qDebug() << "Error opening file:" << fileName;
+        return QString();
+    }
 
     QXmlStreamReader xml;
     xml.setDevice(&xmlFile);
@@ -244,10 +249,13 @@ QStringList xmlReader::readChapterVerses(QString fileName){
 
     //QFileInfo fi(fileName);
     QFile xmlFile(fileName);
-    xmlFile.open(QIODevice::ReadOnly|QIODevice::Text);
+    if(!xmlFile.open(QIODevice::ReadOnly|QIODevice::Text)) {
+        qDebug() << "Error opening file:" << fileName;
+        return QStringList();
+    }
 
     //initiate multiset
-    std::multiset<QString> bookChapterVerses();
+    std::multiset<QString> bookChapterVerses;
 
 
     QXmlStreamReader xml;
@@ -292,7 +300,10 @@ QString xmlReader::readBookTitle(QString fileName){
     qDebug() << "reading book title";
 
     QFile xmlFile(fileName);
-    xmlFile.open(QIODevice::ReadOnly|QIODevice::Text);
+    if(!xmlFile.open(QIODevice::ReadOnly|QIODevice::Text)) {
+        qDebug() << "Error opening file:" << fileName;
+        return QString();
+    }
 
     QXmlStreamReader xml;
     xml.setDevice(&xmlFile);
