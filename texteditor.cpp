@@ -28,6 +28,7 @@
 #include <QFileDialog>
 #include <QObject>
 #include <QMessageBox>
+#include <QSaveFile>
 #include <QAction>
 #include <QFontDatabase>
 #include <QAction>
@@ -337,8 +338,15 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     QObject::connect(btnCut,        &QPushButton::clicked, this, &TextEditor::cut);
     QObject::connect(btnPaste,      &QPushButton::clicked, this, &TextEditor::paste);
     QObject::connect(btnBold,       &QPushButton::clicked, this, &TextEditor::textBold);
-
-
+    QObject::connect(btnItalic,     &QPushButton::clicked, this, &TextEditor::textItalic);
+    QObject::connect(btnUnderline,  &QPushButton::clicked, this, &TextEditor::textUnderline);
+    QObject::connect(btnStrikethrough, &QPushButton::clicked, this, &TextEditor::textStrikethrough);
+    QObject::connect(btnAlignLeft,  &QPushButton::clicked, this, &TextEditor::textAlignLeft);
+    QObject::connect(btnAlignCenter,&QPushButton::clicked, this, &TextEditor::textAlignCenter);
+    QObject::connect(btnAlignJustify,&QPushButton::clicked, this, &TextEditor::textAlignFill);
+    QObject::connect(btnAlignRight, &QPushButton::clicked, this, &TextEditor::textAlignRight);
+    QObject::connect(btnLTR,        &QPushButton::clicked, this, &TextEditor::textLTR);
+    QObject::connect(btnRTL,        &QPushButton::clicked, this, &TextEditor::textRTL);
 
     //add all hBoxlayouts to the main layout
     vBoxLayout->addLayout(hBoxLayoutActions);
@@ -423,29 +431,37 @@ void TextEditor::openFile(){
 }
 
 bool TextEditor::saveFile(){
-    //save the file
-    QFile file(saveFileName);
-    if(file.open(QFile::WriteOnly | QFile::Text)){
-        QTextStream out(&file);
+    if(saveFileName.isEmpty())
+        return false;
 
-        out << textEdit->toPlainText();
-
-        file.flush();
-        file.close();
+    QSaveFile file(saveFileName);
+    if(!file.open(QFile::WriteOnly | QFile::Text)){
+        QMessageBox::warning(this, tr("Error"),
+            tr("Cannot write file %1:\n%2").arg(saveFileName, file.errorString()));
+        return false;
     }
-    return true;
+
+    QTextStream out(&file);
+    if(saveFileName.endsWith(".html", Qt::CaseInsensitive)
+       || saveFileName.endsWith(".htm", Qt::CaseInsensitive)){
+        out << textEdit->toHtml();
+    } else {
+        out << textEdit->toPlainText();
+    }
+    return file.commit();
 }
 
 void TextEditor::saveAs(){
-    //load the file dialog  and save it
+    QString name = QFileDialog::getSaveFileName(this,
+        tr("Save file as"),
+        saveFileName,
+        tr("HTML Files (*.html *.htm);;Text Files (*.txt);;All Files (*)"));
 
-    //TODO: make available for translation
-    saveFileName = QFileDialog::getOpenFileName(this,
-                                                    "Save file as",
-                                                    "../../",
-                                                    "Text Files (*.txt);;OpenDocument Files (*.odt);;Word Files (*.doc *.docx);;HTML Files(*.html *.htm)");
-
-    saveFile();
+    if(!name.isEmpty()){
+        saveFileName = name;
+        saveFile();
+        setCurrentFileName(name);
+    }
 }
 
 void TextEditor::newFile(){
@@ -506,35 +522,55 @@ void TextEditor::textBold(){
 }
 
 void TextEditor::textItalic(){
-
+    QTextCharFormat fmt;
+    fmt.setFontItalic(btnItalic->isChecked());
+    mergeFormatOnWordOrSelection(fmt);
 }
+
 void TextEditor::textUnderline(){
-
+    QTextCharFormat fmt;
+    fmt.setFontUnderline(btnUnderline->isChecked());
+    mergeFormatOnWordOrSelection(fmt);
 }
+
 void TextEditor::textStrikethrough(){
-
+    QTextCharFormat fmt;
+    fmt.setFontStrikeOut(btnStrikethrough->isChecked());
+    mergeFormatOnWordOrSelection(fmt);
 }
+
 void TextEditor::textAlignLeft(){
-
+    textEdit->setAlignment(Qt::AlignLeft);
+    alignmentChanged(Qt::AlignLeft);
 }
-void TextEditor::textAlignRight(){
 
+void TextEditor::textAlignRight(){
+    textEdit->setAlignment(Qt::AlignRight);
+    alignmentChanged(Qt::AlignRight);
 }
 
 void TextEditor::textAlignCenter(){
-
+    textEdit->setAlignment(Qt::AlignCenter);
+    alignmentChanged(Qt::AlignCenter);
 }
 
 void TextEditor::textAlignFill(){
-
+    textEdit->setAlignment(Qt::AlignJustify);
+    alignmentChanged(Qt::AlignJustify);
 }
 
 void TextEditor::textLTR(){
-
+    QTextBlockFormat fmt;
+    fmt.setLayoutDirection(Qt::LeftToRight);
+    QTextCursor cursor = textEdit->textCursor();
+    cursor.mergeBlockFormat(fmt);
 }
 
 void TextEditor::textRTL(){
-
+    QTextBlockFormat fmt;
+    fmt.setLayoutDirection(Qt::RightToLeft);
+    QTextCursor cursor = textEdit->textCursor();
+    cursor.mergeBlockFormat(fmt);
 }
 
 void TextEditor::textFamily(const QString &f)
