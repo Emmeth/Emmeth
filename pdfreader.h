@@ -4,7 +4,7 @@
 #include <QImage>
 #include <QString>
 #include <QFile>
-#include "PDFParser.h"
+//#include "PDFParser.h"
 
 /**
  * @brief
@@ -29,14 +29,14 @@ public:
      * @param QString
      * @return QImage
      */
-    PDFHummus::EStatusCode load(QString);
+    //PDFHummus::EStatusCode load(QString);
     /**
      * @brief
      *
      * @param value
      * @return QString
      */
-    static QString search(QString value);
+    //static QString search(QString value);
 
     unsigned long pagesCount(QString file);
 private:

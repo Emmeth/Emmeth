@@ -896,10 +896,10 @@ void MainWindow::changeBook(){
         }
         bookName.replace(" ", "_");
         bookName.append(".xml");
-        //open file at in the right directory
+        //open file in the right directory
         qDebug() << "Path: " << path.first();
         QString libraryPath = path.first();
-        libraryPath.append("\\library\\bibles\\tanach-xml\\");
+        libraryPath.append("\\library\\bibles\\tanach-xml\\"); //TODO: change to any other library
         QDir pathLibrary = libraryPath;
         qDebug() << "libraryPath:" << libraryPath;
         if(pathLibrary.exists())
@@ -1149,8 +1149,8 @@ void MainWindow::addPdf(QString fileName){
     //widget->setLayout()
 
     //TODO: load pdf
-    pdfReader* reader = new pdfReader();
-    reader->load(fileName);
+    //XXX pdfReader* reader = new pdfReader();
+    //XXX reader->load(fileName);
 
 }
 
