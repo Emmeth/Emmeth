@@ -1,0 +1,41 @@
+<sblgnt>
+  <title>
+    <p>Test SBLGNT</p>
+  </title>
+  <license>
+    <p>Test fixture</p>
+  </license>
+  <book id="Jn">
+    <title>ΚΑΤΑ ΙΩΑΝΝΗΝ</title>
+    <p>
+      <verse-number id="John 1:1">1:1</verse-number>
+      <w>Ἐν</w>
+      <suffix> </suffix>
+      <w>ἀρχῇ</w>
+      <suffix> </suffix>
+      <w>ἦν</w>
+      <suffix> </suffix>
+      <w>ὁ</w>
+      <suffix> </suffix>
+      <w>λόγος</w>
+      <suffix>, </suffix>
+    </p>
+    <p>
+      <verse-number id="John 1:2">1:2</verse-number>
+      <w>οὗτος</w>
+      <suffix> </suffix>
+      <w>ἦν</w>
+      <suffix> </suffix>
+      <w>ἐν</w>
+      <suffix> </suffix>
+      <w>ἀρχῇ</w>
+      <suffix> </suffix>
+      <w>πρὸς</w>
+      <suffix> </suffix>
+      <w>τὸν</w>
+      <suffix> </suffix>
+      <w>θεόν</w>
+      <suffix>. </suffix>
+    </p>
+  </book>
+</sblgnt>

@@ -16,6 +16,9 @@ set(CMAKE_AUTORCC ON)
 
 # --- Options ---
 option(EMMETH_ENABLE_PDF "Enable PDF support (requires Qt6::Pdf)" OFF)
+option(BUILD_TESTING "Build tests" ON)
+
+enable_testing()
 
 # --- Find Qt 6 ---
 find_package(Qt6 REQUIRED COMPONENTS
@@ -139,3 +142,69 @@ install(TARGETS Emmeth
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+# --- Tests ---
+if(BUILD_TESTING)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+
+    set(FIXTURES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+
+    # XMLReader tests
+    qt_add_executable(tst_xmlreader
+        tests/tst_xmlreader.cpp
+        xmlreader.cpp
+        xmlreader.h
+    )
+    target_link_libraries(tst_xmlreader PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Xml Qt6::Test
+    )
+    target_compile_definitions(tst_xmlreader PRIVATE FIXTURES_DIR="${FIXTURES_DIR}")
+    add_test(NAME XMLReaderTest COMMAND tst_xmlreader)
+
+    # ThemeManager tests
+    qt_add_executable(tst_thememanager
+        tests/tst_thememanager.cpp
+        thememanager.cpp
+        thememanager.h
+    )
+    target_link_libraries(tst_thememanager PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test
+    )
+    add_test(NAME ThemeManagerTest COMMAND tst_thememanager)
+
+    # Document save tests
+    qt_add_executable(tst_documentsave
+        tests/tst_documentsave.cpp
+    )
+    target_link_libraries(tst_documentsave PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test
+    )
+    add_test(NAME DocumentSaveTest COMMAND tst_documentsave)
+
+    # Settings tests
+    qt_add_executable(tst_settings
+        tests/tst_settings.cpp
+    )
+    target_link_libraries(tst_settings PRIVATE
+        Qt6::Core Qt6::Test
+    )
+    add_test(NAME SettingsTest COMMAND tst_settings)
+
+    # Navigation tests (GUI stub)
+    qt_add_executable(tst_navigation
+        tests/tst_navigation.cpp
+    )
+    target_link_libraries(tst_navigation PRIVATE
+        Qt6::Core Qt6::Test
+    )
+    add_test(NAME NavigationTest COMMAND tst_navigation)
+
+    # TextEditor tests (GUI stub)
+    qt_add_executable(tst_texteditor
+        tests/tst_texteditor.cpp
+    )
+    target_link_libraries(tst_texteditor PRIVATE
+        Qt6::Core Qt6::Test
+    )
+    add_test(NAME TextEditorTest COMMAND tst_texteditor)
+endif()
