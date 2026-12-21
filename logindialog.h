@@ -48,9 +48,8 @@ private:
      */
     void saveSettings();
 
-    QDialog *lDialog; /**< TODO: describe */
-    QLineEdit *editUsername; /**< TODO: describe */
-    QLineEdit *editPassword; /**< TODO: describe */
+    QLineEdit *editUsername = nullptr;
+    QLineEdit *editPassword = nullptr;
 
 };
 
