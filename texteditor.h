@@ -14,6 +14,7 @@
 #include <QMainWindow>
 #include <QPushButton>
 #include <QComboBox>
+#include <QFontComboBox>
 
 /**
  * @brief
@@ -88,7 +89,7 @@ private:
     QHBoxLayout* hBoxLayoutActions;
     QHBoxLayout* hBoxLayoutFormat;
     QHBoxLayout* hBoxLayoutFeatures;
-    QComboBox *comboFont;
+    QFontComboBox *comboFont;
     QStringList fonts;
     QComboBox *comboSize;
     QComboBox *comboStyle;

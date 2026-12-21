@@ -90,24 +90,20 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     comboSize->insertItems(0,fontSizes);
     */
 
-    //the comboboxes
-    typedef void (QComboBox::*QComboIntSignal)(int);
-    //XXX QObject::connect(comboStyle, static_cast<QComboIntSignal>(&QComboBox::activated), this, &TextEditor::textStyle);
-
-    typedef void (QComboBox::*QComboStringSignal)(const QString &);
     comboFont = new QFontComboBox();
-    //XXX QObject::connect(comboFont, static_cast<QComboStringSignal>(&QComboBox::activated), this, &TextEditor::textFamily);
+    connect(comboFont, &QFontComboBox::currentFontChanged,
+            this, [this](const QFont &f){ textFamily(f.family()); });
 
     comboSize = new QComboBox();
     comboSize->setObjectName("comboSize");
     comboSize->setEditable(true);
 
     const QList<int> standardSizes = QFontDatabase::standardSizes();
-    foreach (int size, standardSizes)
+    for(int size : standardSizes)
         comboSize->addItem(QString::number(size));
     comboSize->setCurrentIndex(standardSizes.indexOf(QApplication::font().pointSize()));
 
-    //XXX QObject::connect(comboSize, static_cast<QComboStringSignal>(&QComboBox::activated), this, &TextEditor::textSize);
+    connect(comboSize, &QComboBox::currentTextChanged, this, &TextEditor::textSize);
 
     //Bold
     btnBold = new QPushButton();
@@ -289,6 +285,15 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     hBoxLayoutFormat->addWidget(btnAlignRight);
     hBoxLayoutFormat->addWidget(btnLTR);
     hBoxLayoutFormat->addWidget(btnRTL); // After directions add the second row.
+
+    btnIndentMore->setEnabled(false);
+    btnIndentMore->setToolTip(tr("Indent More (not yet available)"));
+    btnIndentLess->setEnabled(false);
+    btnIndentLess->setToolTip(tr("Indent Less (not yet available)"));
+    btnList->setEnabled(false);
+    btnList->setToolTip(tr("List (not yet available)"));
+    btnSpellcheck->setEnabled(false);
+    btnSpellcheck->setToolTip(tr("Spellcheck (not yet available)"));
 
     hBoxLayoutFeatures->addWidget(btnIndentMore);
     hBoxLayoutFeatures->addWidget(btnIndentLess);
@@ -511,7 +516,10 @@ void TextEditor::redo(){
 }
 
 void TextEditor::closeFile(){
-    //TODO: finish.
+    if(maybeSave()){
+        textEdit->clear();
+        setCurrentFileName(QString());
+    }
 }
 
 void TextEditor::textBold(){
