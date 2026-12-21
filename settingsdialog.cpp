@@ -11,6 +11,7 @@
  **********************************/
 
 #include "settingsdialog.h"
+#include "thememanager.h"
 #include <QWidget>
 #include <QtWidgets>
 #include <QStringList>
@@ -90,18 +91,29 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QWidget(parent)
     fontsLayout->addWidget(fontComboBox);
     fontsLayout->addWidget(fontSizeComboBox);
 
-    //text color
+    QLabel *themeLabel = new QLabel(tr("Appearance"), this);
+    cmbTheme = new QComboBox(this);
+    cmbTheme->addItem(tr("Light"));
+    cmbTheme->addItem(tr("Dark"));
+    cmbTheme->addItem(tr("System"));
+    if(auto *tm = ThemeManager::instance())
+        cmbTheme->setCurrentIndex(static_cast<int>(tm->currentTheme()));
 
-    //hebrew text font settings
+    QHBoxLayout *themeLayout = new QHBoxLayout();
+    themeLayout->addWidget(themeLabel);
+    themeLayout->addWidget(cmbTheme);
+    themeLayout->addStretch();
 
-    //greek text font settings
-
+    QVBoxLayout *generalLayout = new QVBoxLayout();
+    generalLayout->addLayout(fontsLayout);
+    generalLayout->addLayout(themeLayout);
+    generalLayout->addStretch();
 
     QGroupBox *groupBoxLanguages = new QGroupBox(tr("Languages"));
     groupBoxLanguages->setLayout(vBoxLayout);
 
     QGroupBox *groupBoxGeneral = new QGroupBox(tr("General"));
-    groupBoxGeneral->setLayout(fontsLayout);
+    groupBoxGeneral->setLayout(generalLayout);
 
     QTabWidget *tabs = new QTabWidget();
     tabs->setContentsMargins(0,0,0,0);
@@ -149,15 +161,10 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QWidget(parent)
     activateWindow();
     setFocus();
 
-    QObject::connect(btnOk, SIGNAL(clicked(bool)), this, SLOT(okButton()));
-    QObject::connect(btnCancel, SIGNAL(clicked(bool)), this, SLOT(cancelButton()));
-    QObject::connect(btnSave, SIGNAL(clicked(bool)), this, SLOT(saveButton()));
-    QApplication::setApplicationName("Emmeth");
-    QApplication::setOrganizationDomain("emmeth.org");
-    QApplication::setOrganizationName("Emmeth");
-    QApplication::setApplicationVersion("0.1");
+    connect(btnOk, &QPushButton::clicked, this, &SettingsDialog::okButton);
+    connect(btnCancel, &QPushButton::clicked, this, &SettingsDialog::cancelButton);
+    connect(btnSave, &QPushButton::clicked, this, &SettingsDialog::saveButton);
 
-    //load the settings and aply them to the GUI
     loadSettings();
 
 }
@@ -186,24 +193,16 @@ void SettingsDialog::loadSettings(){
 }
 
 void SettingsDialog::saveSettings(){
-    //saves the settings
-    qDebug() << "save Settings";
     QSettings settings;
-    settings.setDefaultFormat(QSettings::NativeFormat);
-    //get the Values
-    QString sLanguage = this->cmbLanguages->currentText();
-    qDebug() << sLanguage;
 
-    if(settings.isWritable() == true){
-        settings.beginGroup("Common");
-        settings.setValue("language", sLanguage); //save string to config.ini
-        settings.endGroup();
+    settings.beginGroup("Common");
+    settings.setValue("language", cmbLanguages->currentText());
+    settings.endGroup();
+
+    if(auto *tm = ThemeManager::instance()){
+        tm->setTheme(static_cast<ThemeManager::Theme>(cmbTheme->currentIndex()));
+        tm->saveToSettings();
     }
-    else{
-        qDebug() << "Error writing config";
-    }
-    int index = this->cmbLanguages->findText(sLanguage);
-    this->cmbLanguages->setCurrentIndex(index);
 }
 
 void SettingsDialog::closeDialog(){

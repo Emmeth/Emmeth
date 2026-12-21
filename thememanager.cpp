@@ -12,6 +12,11 @@ ThemeManager::ThemeManager(QObject *parent)
     : QObject(parent)
 {
     s_instance = this;
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
+            this, [this](Qt::ColorScheme){
+        if(m_theme == System)
+            applySystem();
+    });
 }
 
 ThemeManager *ThemeManager::instance()
