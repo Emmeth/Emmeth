@@ -10,17 +10,20 @@
  *
  **********************************/
 #include "mainwindow.h"
+#include "thememanager.h"
 #include <QApplication>
 #include <QString>
 
 int main(int argc, char *argv[])
 {
-
     QApplication emmeth(argc, argv);
-    MainWindow w;
+    emmeth.setOrganizationName("emmeth.org");
+    emmeth.setApplicationName("Emmeth");
 
-    //deactivate splash screen for faster testing
-    //w.splashscreen();
+    ThemeManager themeManager;
+    themeManager.loadFromSettings();
+
+    MainWindow w;
     w.show();
 
     return emmeth.exec();
