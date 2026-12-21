@@ -1,4 +1,8 @@
-# Emmeth – Phase 1.1: Functional Stabilization
+# Emmeth – Functional Stabilization (Phase 1.1 and 1.2)
+
+Phase 1.1 is documented in sections 1–4, Phase 1.2 in sections 5–14.
+
+# Phase 1.1: Functional Stabilization
 
 ## 1. Inventory
 
@@ -331,3 +335,284 @@ Application launches without crashes, Bible navigation loads Tanach-XML and SBLG
 | `b1fd1a6` | fix: resolve login dialog crash and disable insecure credential storage |
 | `0ab9671` | feat: add theme selection in settings and system theme tracking |
 | `d549fb3` | test: add Qt Test framework with six regression test suites |
+
+---
+
+# Phase 1.2: Functional Stabilization and Usability
+
+Branch `feature/phase-1.2-stabilization` (based on `feature/qt6-migration`,
+commit e761d3f). Qt 6.10.1, CMake, Ninja, Apple Clang 17, macOS ARM64.
+
+## 5. Overview
+
+| Work package | Result | Commit |
+|---|---|---|
+| AP 4 PathManager | central QStandardPaths access, per-role last directories, library discovery | `feat: add PathManager …` |
+| AP 1 HTML editor | HTML via `setHtml()`, TXT via `setPlainText()`, UTF-8, protected resources | `fix: load HTML with setHtml …` |
+| AP 2 Default bibles | ResourceRegistry, DefaultBibleSettings, BibleWindow, settings page, chooser | `feat: add resource registry …` |
+| AP 3 Bible toolbar | QToolButton (MenuButtonPopup) + Library menu entries | `feat: add bible toolbar button …` |
+| AP 5 ThemeManager | reliable Light/Dark/System via `QStyleHints::setColorScheme()` | `fix: make switching between …` |
+| AP 6 IconManager | palette-tinted Lucide SVG icons | `feat: add IconManager …` |
+| AP 7 Zoom | independent zoom per bible/document window | `feat: add independent zoom …` |
+| AP 8 Tests | Qt Test + CTest, 11 suites, 119 test functions | `test: integrate Qt Test and CTest …` |
+
+## 6. AP 1 – HTML Editor
+
+### Causes
+- `MainWindow::loadFile()` passed the **file name** of a `.txt` file to
+  `createMdiArea()`, which displayed it as content. The `.html` branch was
+  empty (and compared `"html"` twice instead of `"htm"`).
+- `completeSuffix()` was used for the file type, so `notes.v2.html` was
+  not recognised.
+- Save/Save As/Cut/Copy/Paste/Zoom used the member `textEdit`, an
+  **uninitialised pointer** until a bible had been opened (crash risk), and
+  always the last bible view instead of the active window.
+- `TextEditor::openFile()` always used `setPlainText()` (HTML shown as source).
+- `TextEditor::saveFile()` silently did nothing for untitled documents.
+- Moving the cursor re-applied the font family/size through the combo box
+  signals (`currentFontChanged`/`currentTextChanged`) and marked the
+  document modified.
+- The editor buttons' shortcuts (Ctrl+C/V/X/Z/Y/B/I/U) were window wide and
+  became ambiguous as soon as two editors (or the main window actions) existed.
+- Protection against overwriting resources was a string test for
+  `/library/bibles/`.
+
+### Implementation
+- `DocumentIO` (GUI free): `formatForPath()`, `decode()` (BOM first, then
+  `<meta charset>` for HTML, default UTF-8, Latin-1 fallback for undeclared
+  invalid UTF-8 without data loss), `load()` (`setHtml()` / `setPlainText()`,
+  base URL for relative images, unmodified afterwards), `save()` (UTF-8 via
+  `QSaveFile`, HTML keeps `<meta charset="utf-8">`), `hasRichFormatting()`.
+- Resource protection: `DocumentIO::isProtectedPath()` refuses `.xml`, `.osis`,
+  `.emt`, everything inside the library root and every registered resource.
+  `TextEditor::save()` redirects to Save As for such files.
+- TXT/HTML files open in `TextEditor` MDI windows (an already open file is
+  activated). All edit actions act on the active MDI window.
+- Saving as TXT with formatting asks whether to save as HTML instead.
+- Closing the main window asks every modified editor (`TextEditor::closeEvent`).
+
+## 7. AP 2 – Default Bibles and Resource Selection
+
+### Inventory of local resources (`library/bibles`)
+
+| Resource | Format | Status |
+|---|---|---|
+| `tanach-xml/` (WLC, 39 books + `.DH` variants, index files) | Tanach.us XML | supported → `tanach:wlc` |
+| `SBLGNTxml/sblgnt.xml` | SBLGNT XML | supported → `sblgnt:sblgnt` |
+| `SBLGNTxml/sblgntapp.xml` | apparatus (`<sblgntapp>`) | not a bible text, ignored |
+| `sbl.xml` (SBLGNT with morphology) | `<bible>` XML | supported → `bible:sblgnt` |
+| `wlc.xml` | `<bible>` XML | supported → `bible:wlc` |
+| `kjv.xml` | `<bible>` XML | supported → `bible:kjv` (English) |
+| `rva.xml`, `rvr.xml`, `se.xml` | `<bible>` XML | supported (Spanish) |
+| `por.xml` | `<bible>` XML | supported (Portuguese) |
+| `SBLGNT.osis.xml`, `SBLGNTapp.osis.xml`, `eng-kjv_osis.xml` | OSIS | not yet supported |
+| `LEB.xml` | `<leb>` | not yet supported |
+| `*.db`, `BHS_SBL.pdf`, `bdb`/`HebrewStrong` lexicons, `ct005` (Mechon Mamre HTML, all rights reserved) | other | not bible XML, ignored |
+
+There is **no German bible** and **no Septuagint** in the local library; the
+settings page states this ("no suitable bible available").
+
+SBLGNT findings: `sblgnt.xml` uses `<verse-number id="Matthew 1:2">2</verse-number>`;
+the old parser emitted `<a>` elements without ids, so chapter/verse
+navigation never worked for SBLGNT, and the whole NT (1.3 M characters)
+was rendered at once. Books are now rendered individually with
+`ch_N`/`cN_vM` anchors parsed from the `id` attribute.
+License: SBLGNT/LEB may be distributed freely but not sold and require
+attribution – they are only read from the local library, never bundled.
+
+### Implementation
+- `xmlReader` format-aware static API: `detectFormat()` (root element),
+  `readBooks()` (canonical order; Tanach index/`.DH` files skipped),
+  `renderBook()` with uniform anchors, HTML escaping, italics, maqaf spacing
+  and right-to-left detection. No message boxes in the parser any more.
+- `ResourceRegistry` (seed of the later library engine, no copying, no DRM):
+  scans the library, probes title/abbreviation/language/testaments and
+  assigns **stable identifiers** `<format>:<abbreviation>` (`tanach:wlc`,
+  `sblgnt:sblgnt`, `bible:kjv`). Collisions get `~<sha1(path)[0..8]>`.
+  User-added files are stored in QSettings (`resources/userBibles`) with
+  id, title and path; unavailable ones are reported as *missing*.
+  Language: declared attribute → script (Hebrew/Greek) → known
+  abbreviations → stop word heuristics → `und`.
+- `DefaultBibleSettings`: roles General, Hebrew OT, Greek NT, Greek OT /
+  Septuagint, German, English (`bibles/default/<role>`), status
+  *Ok / NotConfigured / Missing*, optional *open at startup* and *restore last
+  passage* (`bibles/lastPassage/*`).
+- `BibleWindow`: one MDI widget per bible with its own book/chapter/verse
+  navigation and search (replaces the combo boxes shared by all windows).
+- Settings page *Bibles*: only available and suitable resources are offered;
+  a configured but missing resource stays visible as "Missing: <id>" with an
+  explanation; *Add Local Bible…*. The left page list now switches the tabs.
+- `BibleChooserDialog`: resource selection, *Add Local Bible…*, option
+  *Use as general default bible*.
+- Library menu: all registered bibles grouped by language (replaces the
+  hard coded WLC/SBLGNT entries and empty language menus).
+- *About Book* shows the metadata of the active bible resource (the old
+  implementation read `teiHeader` with an `isStartDocument()` check and
+  always returned an empty string).
+
+## 8. AP 3 – Bible Toolbar
+
+`QToolButton` with `QToolButton::MenuButtonPopup` as first toolbar item.
+Main action *Open Default Bible* (Ctrl+Shift+B, Lucide `book-open`) opens the
+general default bible. The drop-down lists all six roles (resource name,
+"not configured…" or "missing (id)…"), followed by *Choose Bible…*,
+*Add Local Bible…*, *Configure Default Bibles…*. Every action opens a new
+bible window; without a usable configuration the resource selection is
+offered. The menu is rebuilt on `aboutToShow` and is also part of the
+Library menu.
+
+## 9. AP 4 – PathManager
+
+- Locations: Documents, AppData, AppLocalData, AppConfig, Cache, Download,
+  Temp (`QStandardPaths::writableLocation`, home directory as last resort).
+- Initial directory for documents: DocumentsLocation.
+- Separate last directories (`paths/last…Directory`) for document open,
+  document save, bible open, resource import, export. Stored directories
+  are validated; fallbacks: Save → last open directory → Documents;
+  Bible/Import → library `bibles` → Documents; finally home.
+- Updated only after a successful selection; empty results (cancelled
+  dialogs) do not change settings.
+- Library root: setting `library/rootPath` → `EMMETH_LIBRARY_PATH` →
+  `<AppData>/library` → upward search from the application directory
+  (development checkouts). The hard coded
+  `applicationDirPath() + "/../../../../../../library/…"` (macOS bundle
+  layout) and `"../../"` dialog paths were removed from all active code.
+
+## 10. AP 5 – ThemeManager
+
+### Cause
+`applyLight()` called `qApp->setPalette(QPalette())`. A default constructed
+palette resolves to the **platform palette**, which is dark while macOS uses
+the dark appearance – so *Light* stayed dark after *System* or *Dark*. Every
+switch additionally forced the Fusion style, and *Dark* was only a custom
+palette on top of a possibly light native appearance.
+
+### Implementation
+- Light/Dark: `QStyleHints::setColorScheme()`; System: `unsetColorScheme()`.
+  The platform then delivers a native palette and the native style is kept.
+- Only if the platform does not honour the override (checked via
+  `styleHints()->colorScheme()`), an explicit Fusion palette is applied as
+  fallback; it is removed again on the next switch.
+- No stylesheets are involved (none are set in the code base).
+- System mode follows `QStyleHints::colorSchemeChanged`; explicit themes ignore it.
+- Persistent as `appearance/theme = light|dark|system` (legacy integers are
+  read). Default is now *System*. Changes apply without restart.
+- Verified manually on Cocoa with dark OS appearance: System 50 → Light 236 →
+  Dark 50 → System 50 → Light 236 (window lightness), style `macos`, no fallback.
+
+### Platform notes
+| Platform | Behaviour |
+|---|---|
+| macOS (Cocoa) | override supported (NSApp appearance); native style and palette |
+| Windows 11 (`windows11` style) | override supported since Qt 6.8 |
+| Windows 10 / `windowsvista` style | the native style does not paint dark palettes; the fallback switches to Fusion |
+| Linux | depends on the platform theme (xdg-desktop-portal, GTK/KDE); otherwise Fusion fallback |
+| offscreen (tests) | override not supported → fallback palette (covered by ThemeManagerTest) |
+
+## 11. AP 6 – IconManager
+
+- `IconManager` with a custom `QIconEngine`: SVG rendered at the requested
+  size and device pixel ratio; `currentColor` replaced by the palette color
+  of the icon mode (Normal/Active: WindowText, Disabled: disabled WindowText,
+  Selected: HighlightedText); cached per size and color.
+- Icons follow theme changes automatically; bound actions/buttons are
+  additionally re-set on `ApplicationPaletteChange`, `colorSchemeChanged`
+  and `ThemeManager::colorSchemeApplied`.
+- Uniform 20 px toolbar size; all Lucide icons use a 24 px grid and stroke 2.
+- Replaced toolbar icons: open, new, save, print, copy, cut, paste, undo,
+  redo, zoom in/out/reset, settings, default bible (+ book-plus in menus).
+- License check: Lucide 1.94.0, ISC; icons derived from Feather (e.g.
+  zoom-in, zoom-out, search) additionally MIT. Both permissive; notices
+  shipped unchanged in `assets/icons/lucide/LICENSE` (+ README with version).
+- QtSvg is a new build dependency.
+
+## 12. AP 7 – Window Specific Zoom
+
+### Cause
+The zoom slots changed `QFont::pointSize` of the shared `textEdit` member:
+wrong window, crash without an open bible, and `QTextEdit` writes the widget
+font into saved HTML (`<body style="font-size:…">`). Qt's own
+`QTextEdit::zoomIn()` has the same problem and ignores explicit sizes; after
+an HTML round trip **all** text has explicit sizes, so it would have no effect.
+
+### Implementation
+`ZoomController` per `BibleWindow` and `TextEditor`: the document layout is
+given a paint device with logical DPI × zoom factor
+(`QAbstractTextDocumentLayout::setPaintDevice`). All point sizes scale, the
+text re-wraps to the window width, and the document, undo stack, modified
+flag and saved HTML stay untouched.
+
+- 50–300 %, default 100 %, steps 50/67/75/80/90/100/110/125/150/175/200/250/300
+- Zoom In Ctrl++ / Ctrl+=, Zoom Out Ctrl+-, Reset Ctrl+0 (Cmd on macOS)
+- Ctrl/Cmd + mouse wheel (small trackpad deltas are accumulated)
+- relative scroll position kept
+- actions act on the active MDI window; the status bar shows "Zoom: N%"
+
+## 13. AP 8 – Automated Tests
+
+### Cause of "No tests were found"
+At the start of Phase 1.2 the existing build directory (`e761d3f`) did
+register six tests, so the reported message could not be reproduced. It
+most likely came from a build directory configured before the tests were
+added to `CMakeLists.txt` (stale cache; `enable_testing()` without
+`include(CTest)`). Four of those six tests were placeholders
+(`QVERIFY(true)`) or tested Qt itself rather than Emmeth code. The final
+command now uses `--no-tests=error`, so a build without registered tests
+fails instead of passing silently.
+
+### Implementation
+- `include(CTest)` (provides `BUILD_TESTING`), `find_package(Qt6 … Test)`,
+  `add_test()` per suite, `QT_QPA_PLATFORM=offscreen` and
+  `EMMETH_NO_LIBRARY_AUTODETECT=1` per test.
+- `emmeth_core` static library (all sources except `main.cpp`) shared by the
+  app and the tests; Lucide icons via `qt_add_resources`.
+- `tests/testsupport.h`: isolated INI QSettings in a temporary directory,
+  `QStandardPaths::setTestModeEnabled(true)`, synthetic libraries (invented
+  placeholder text in all three formats, no protected texts).
+
+| Suite | Functions | Covers |
+|---|---:|---|
+| XMLReaderTest | 25 | legacy loader, format detection, books, rendering, escaping, errors |
+| NavigationTest | 9 | BibleWindow navigation, anchors, scrolling, independent windows, last passage |
+| DocumentSaveTest | 11 | UTF-8/atomic saving, protected resources, failed writes, editor save |
+| HtmlRoundtripTest | 10 | setHtml/setPlainText, formatting, RTL/LTR, BOM/charset, Unicode |
+| PathManagerTest | 10 | locations, roles, cancelled dialogs, fallbacks, library root |
+| ThemeManagerTest | 11 | Light/Dark/System, System→Light regression, OS changes, persistence |
+| ZoomTest | 9 | range/steps, two bible windows (150 % / 75 %), wheel, saved HTML, MDI actions |
+| DefaultBibleSettingsTest | 12 | registry ids/metadata, candidates, persistence, missing resources, toolbar |
+| IconManagerTest | 8 | icons, stroke, license, tinting, theme refresh, HiDPI |
+| TextEditorTest | 7 | cursor movement regression, local shortcuts, loading |
+| SettingsTest | 7 | QSettings persistence (now isolated) |
+
+(Function counts include `initTestCase`/`cleanupTestCase`.)
+
+### Build and test report
+
+```
+cmake --build build/qt6-debug --parallel 4
+ctest --test-dir build/qt6-debug --output-on-failure --no-tests=error
+```
+
+Result: build without errors or warnings; **11/11 tests passed (119 test
+functions)**. Smoke test: the application starts (offscreen) without
+warnings or crashes.
+
+## 14. Remaining Limitations
+
+- OSIS, LEB (`<leb>`), Zefania and SWORD formats are not supported yet;
+  such files are reported as unsupported when added.
+- No German bible and no Septuagint are available locally; the roles stay
+  unconfigured until a suitable file is added.
+- Language detection for unknown Latin-script bibles is heuristic; an
+  explicit `lang` attribute is recommended for own files.
+- The registry probes files at startup (≈ 90 ms for the current library);
+  a metadata cache will be part of the library engine.
+- Zoom scales point-based font sizes; pixel-based sizes, images and
+  margins given in pixels are not scaled.
+- Theme override on Windows 10 and some Linux desktops uses the Fusion
+  fallback instead of the native style.
+- Only the main toolbar icons were replaced; the text editor and PDF
+  placeholders still use Faenza PNG icons.
+- PDF opening shows a "not supported in this build" notice; printing is
+  still a stub (unchanged from Phase 1.1).
+- Not included by design: SQLCipher, DRM, OPDS, full library engine.
