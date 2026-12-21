@@ -14,10 +14,13 @@
 #include <QWidget>
 #include <QMdiSubWindow>
 #include <QToolButton>
+#include <QPointer>
 #include "defaultbiblesettings.h"
 
 class TextEditor;
 class BibleWindow;
+class ZoomController;
+class QLabel;
 
 namespace Ui {
 class MainWindow;
@@ -174,6 +177,8 @@ private:
     QMenu *menuDefaultBibles = nullptr; /**< Configured default bibles */
     QAction *actionOpenDefaultBible = nullptr;
     QToolButton *bibleToolButton = nullptr;
+    QLabel *zoomLabel = nullptr;
+    QPointer<ZoomController> zoomSource;
     QString book; /**< TODO: describe */
     QString library; /**< TODO: describe */
     QString libraryDirectory; /**< TODO: describe */
@@ -319,6 +324,10 @@ private:
     /** Toolbar button (MenuButtonPopup) and menu entries for bibles. */
     void createBibleActions();
     void rebuildDefaultBiblesMenu();
+    /** Zoom of the active MDI window (nullptr if it has none). */
+    ZoomController *activeZoom() const;
+    void activeWindowChanged();
+    void updateZoomIndicator();
 
     /** Editor of the active MDI window, or nullptr. */
     TextEditor *activeTextEditor() const;

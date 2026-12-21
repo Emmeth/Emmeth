@@ -19,6 +19,7 @@
 class QComboBox;
 class QPushButton;
 class QTextEdit;
+class ZoomController;
 
 class BibleWindow : public QWidget
 {
@@ -51,6 +52,8 @@ public:
     DefaultBibleSettings::Passage passage() const;
 
     QTextEdit *textView() const;
+    /** Independent zoom state of this window. */
+    ZoomController *zoom() const;
     QComboBox *bookCombo() const;
     QComboBox *chapterCombo() const;
     QComboBox *verseCombo() const;
@@ -74,6 +77,7 @@ private:
     void applyLanguageFont();
 
     QTextEdit *m_view = nullptr;
+    ZoomController *m_zoom = nullptr;
     QComboBox *m_search = nullptr;
     QPushButton *m_searchButton = nullptr;
     QComboBox *m_book = nullptr;

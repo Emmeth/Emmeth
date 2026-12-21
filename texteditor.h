@@ -59,6 +59,8 @@ public:
     QTextEdit *editor() const;
     /** Unzoomed document font that is written to saved HTML. */
     QFont baseFont() const;
+    /** Independent zoom state of this window. */
+    class ZoomController *zoom() const;
 
 signals:
     void saved(const QString &path);
@@ -137,7 +139,7 @@ private:
     void alignmentChanged(Qt::Alignment a);
     void setCurrentFileName(const QString &fileName);
     bool saveTo(const QString &path);
-    void updateZoomBaseline() {}
+    class ZoomController *m_zoom = nullptr;
 
     QString fileName;
     QFont m_baseFont;

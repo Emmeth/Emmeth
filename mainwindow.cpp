@@ -67,6 +67,7 @@
 #include "defaultbiblesettings.h"
 #include "resourceregistry.h"
 #include "iconmanager.h"
+#include "zoomcontroller.h"
 
 /**
  * @desc construtor
@@ -147,6 +148,20 @@ MainWindow::MainWindow(QWidget *parent) :
     connect(ui->actionRedo, &QAction::triggered, this, [this]{
         if(QTextEdit *view = activeTextView()) view->redo();
     });
+
+    // Zoom: per window state, actions act on the active MDI window.
+    ui->actionZoomIn->setShortcuts({QKeySequence::ZoomIn, QKeySequence(Qt::CTRL | Qt::Key_Equal)});
+    ui->actionZoomOut->setShortcuts(QKeySequence::ZoomOut);
+    ui->actionZoomOriginal->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
+    ui->actionZoomIn->setText(tr("Zoom &In"));
+    ui->actionZoomOut->setText(tr("Zoom &Out"));
+    ui->actionZoomOriginal->setText(tr("&Reset Zoom"));
+    ui->actionZoomOriginal->setToolTip(tr("Reset zoom to 100%"));
+    zoomLabel = new QLabel(this);
+    zoomLabel->setObjectName("zoomLabel");
+    statusBar()->addPermanentWidget(zoomLabel);
+    connect(mdiArea, &QMdiArea::subWindowActivated, this, &MainWindow::activeWindowChanged);
+    activeWindowChanged();
 
     QSettings settings;
     restoreGeometry(settings.value("window/geometry").toByteArray());
@@ -666,30 +681,45 @@ void MainWindow::on_action_Tile_triggered()
 
 void MainWindow::on_actionZoomIn_triggered()
 {
-    QTextEdit *textEdit = activeTextView();
-    if(!textEdit) return;
-    QFont font = textEdit->font();
-    font.setPointSize(font.pointSize() + 1);
-    textEdit->setFont(font);
+    if(ZoomController *zoom = activeZoom()) zoom->zoomIn();
 }
 
 void MainWindow::on_actionZoomOut_triggered()
 {
-    QTextEdit *textEdit = activeTextView();
-    if(!textEdit) return;
-    QFont font = textEdit->font();
-    int size = qMax(8, font.pointSize() - 1);
-    font.setPointSize(size);
-    textEdit->setFont(font);
+    if(ZoomController *zoom = activeZoom()) zoom->zoomOut();
 }
 
 void MainWindow::on_actionZoomOriginal_triggered()
 {
-    QTextEdit *textEdit = activeTextView();
-    if(!textEdit) return;
-    QFont font = textEdit->font();
-    font.setPointSize(12);
-    textEdit->setFont(font);
+    if(ZoomController *zoom = activeZoom()) zoom->resetZoom();
+}
+
+ZoomController *MainWindow::activeZoom() const
+{
+    QMdiSubWindow *window = mdiArea ? mdiArea->currentSubWindow() : nullptr;
+    return window ? ZoomController::forWidget(window->widget()) : nullptr;
+}
+
+void MainWindow::activeWindowChanged()
+{
+    // Follow the zoom state of the active window only.
+    if(zoomSource)
+        disconnect(zoomSource, nullptr, this, nullptr);
+    zoomSource = activeZoom();
+    if(zoomSource)
+        connect(zoomSource, &ZoomController::zoomChanged, this, &MainWindow::updateZoomIndicator);
+    updateZoomIndicator();
+}
+
+void MainWindow::updateZoomIndicator()
+{
+    ZoomController *zoom = activeZoom();
+    const bool hasZoom = zoom != nullptr;
+    ui->actionZoomIn->setEnabled(hasZoom && zoom->zoom() < ZoomController::MaximumZoom);
+    ui->actionZoomOut->setEnabled(hasZoom && zoom->zoom() > ZoomController::MinimumZoom);
+    ui->actionZoomOriginal->setEnabled(hasZoom);
+    zoomLabel->setText(hasZoom ? tr("Zoom: %1%").arg(zoom->zoom()) : QString());
+    zoomLabel->setVisible(hasZoom);
 }
 
 void MainWindow::on_actionScripts_triggered()

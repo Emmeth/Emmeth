@@ -13,6 +13,7 @@
 #include "texteditor.h"
 #include "pathmanager.h"
 #include "documentio.h"
+#include "zoomcontroller.h"
 #include <QDir>
 #include <QShortcut>
 #include <QSignalBlocker>
@@ -373,6 +374,7 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     addShortcut(QKeySequence::Underline, btnUnderline);
 
     m_baseFont = textEdit->font();
+    m_zoom = new ZoomController(textEdit);
 
     textEdit->setFocus();
     setCurrentFileName(QString());
@@ -398,6 +400,11 @@ QFont TextEditor::baseFont() const
     return m_baseFont;
 }
 
+ZoomController *TextEditor::zoom() const
+{
+    return m_zoom;
+}
+
 QString TextEditor::read(QString fileName)
 {
     QString content;
@@ -415,7 +422,7 @@ bool TextEditor::loadFile(const QString &path, QString *error)
     }
     textEdit->setDocumentTitle(QFileInfo(path).fileName());
     setCurrentFileName(path);
-    updateZoomBaseline();
+    m_zoom->reapply();
     return true;
 }
 

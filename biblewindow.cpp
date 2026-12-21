@@ -6,6 +6,7 @@
  *
  **********************************/
 #include "biblewindow.h"
+#include "zoomcontroller.h"
 
 #include <QComboBox>
 #include <QFontDatabase>
@@ -48,6 +49,7 @@ BibleWindow::BibleWindow(QWidget *parent)
     m_view = new QTextEdit(this);
     m_view->setReadOnly(true);
     m_view->setUndoRedoEnabled(false);
+    m_zoom = new ZoomController(m_view);
 
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(navigation);
@@ -122,6 +124,7 @@ void BibleWindow::applyLanguageFont()
         font.setFamily(QStringLiteral("SBL Greek"));
     font.setPointSize(16);
     m_view->setFont(font);
+    m_zoom->reapply();
 }
 
 bool BibleWindow::showBook(const QString &bookKey, QString *error)
@@ -141,6 +144,7 @@ bool BibleWindow::showBook(const QString &bookKey, QString *error)
     m_view->setLayoutDirection(m_rendered.rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
     m_view->setHtml(m_rendered.html);
     m_view->document()->setModified(false);
+    m_zoom->reapply();
 
     {
         const QSignalBlocker blocker(m_book);
@@ -178,6 +182,7 @@ BibleResource BibleWindow::resource() const          { return m_resource; }
 QList<BibleBook> BibleWindow::books() const          { return m_books; }
 QString BibleWindow::currentBookKey() const          { return m_bookKey; }
 QTextEdit *BibleWindow::textView() const             { return m_view; }
+ZoomController *BibleWindow::zoom() const            { return m_zoom; }
 QComboBox *BibleWindow::bookCombo() const            { return m_book; }
 QComboBox *BibleWindow::chapterCombo() const         { return m_chapter; }
 QComboBox *BibleWindow::verseCombo() const           { return m_verse; }

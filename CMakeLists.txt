@@ -84,6 +84,8 @@ set(EMMETH_SOURCES
     biblechooserdialog.h
     iconmanager.cpp
     iconmanager.h
+    zoomcontroller.cpp
+    zoomcontroller.h
 )
 
 # --- UI Forms ---
