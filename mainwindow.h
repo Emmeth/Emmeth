@@ -13,8 +13,10 @@
 #include <QStandardPaths>
 #include <QWidget>
 #include <QMdiSubWindow>
+#include "defaultbiblesettings.h"
 
 class TextEditor;
+class BibleWindow;
 
 namespace Ui {
 class MainWindow;
@@ -150,28 +152,12 @@ private slots:
      * @brief
      *
      */
-    void bookNameChanged();
-    /**
-     * @brief
-     *
-     */
     void on_actionWLC_triggered();
     /**
      * @brief
      *
      */
-    void on_action_cmbVerse_triggered();
-    /**
-     * @brief
-     *
-     */
-    void on_action_cmbChapter_triggered();
-    /**
-     * @brief
-     *
-     */
     void on_action_New_triggered();
-    void defaultBook(QString book);
 
     void cut();
     void copy();
@@ -183,10 +169,7 @@ private:
     QString fileSaveName; /** The name of the file to be saved. */
     QMdiArea *mdiArea; /**< TODO: describe */
     QGridLayout *gridLayout; /**< TODO: describe */
-    QComboBox *cmbBook = nullptr; /**< TODO: describe */
-    QComboBox *cmbChapter = nullptr; /**< TODO: describe */
-    QComboBox *cmbVerse = nullptr; /**< TODO: describe */
-    QTextEdit *textEdit = nullptr; /**< Text view of the last opened bible window */
+    QMenu *menuBibles = nullptr; /**< Library > Bibles, built from the registry */
     QString book; /**< TODO: describe */
     QString library; /**< TODO: describe */
     QString libraryDirectory; /**< TODO: describe */
@@ -196,22 +179,12 @@ private:
     QHBoxLayout *hBoxLayoutTextedit; /**< TODO: describe */
     QFile file; /**< TODO: describe */
     QString fileName; /** The name of the file to be loaded. */
-    QString bookName;
-    QString libraryBasePath;
-    QStringList chapterVerses;
-    QFont font;
 
     /**
      * @brief
      *
      */
     void imageLabel();
-    /**
-     * @brief
-     *
-     * @param string
-     */
-    void display(QString string);
     /**
      * @brief
      *
@@ -251,7 +224,7 @@ private:
      *
      * @param content
      */
-    void createMdiArea(QString content);
+
     /**
      * @brief
      *
@@ -277,12 +250,12 @@ private:
      * @brief
      *
      */
-    void createSearchArea();
+
     /**
      * @brief
      *
      */
-    void getBookNames();
+
     /**
      * @brief
      *
@@ -292,7 +265,7 @@ private:
      * @brief
      *
      */
-    void changeBook();
+
     /**
      * @brief
      *
@@ -302,7 +275,7 @@ private:
      * @brief
      *
      */
-    void changeChapter();
+
     /**
      * @brief
      *
@@ -326,9 +299,19 @@ private:
      * @return QStringList
      */
     QStringList openFilesDialog();
-    void changeVerse();
-    void textScrolled();
-    void showContextMenu(const QPoint &pt);
+
+    /** Opens a resource in a new bible MDI window. */
+    BibleWindow *openBible(const BibleResource &resource, const QString &bookKey = QString());
+    /** Opens a bible XML file (registered or not) in a new window. */
+    BibleWindow *openBibleFile(const QString &fileName);
+    /** Shows the resource selection and opens the chosen bible. */
+    BibleWindow *chooseAndOpenBible(bool offerDefault = false);
+    /** Opens the default bible of a role or offers the selection. */
+    BibleWindow *openDefaultBible(DefaultBibleSettings::Role role);
+    BibleWindow *activeBibleWindow() const;
+    void openStartupBible();
+    void rebuildBibleMenu();
+    void showBibleSettings();
 
     /** Editor of the active MDI window, or nullptr. */
     TextEditor *activeTextEditor() const;

@@ -73,6 +73,14 @@ set(EMMETH_SOURCES
     pathmanager.h
     documentio.cpp
     documentio.h
+    resourceregistry.cpp
+    resourceregistry.h
+    defaultbiblesettings.cpp
+    defaultbiblesettings.h
+    biblewindow.cpp
+    biblewindow.h
+    biblechooserdialog.cpp
+    biblechooserdialog.h
 )
 
 # --- UI Forms ---

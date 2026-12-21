@@ -6,6 +6,12 @@
 #include <QString>
 #include <QComboBox>
 #include <QFont>
+#include <QMap>
+
+class QCheckBox;
+class QLabel;
+class QListWidget;
+class QTabWidget;
 
 /**
  * @brief
@@ -29,6 +35,10 @@ public:
     ~SettingsDialog();
     QFont latinFont;
 
+    enum Page { GeneralPage = 0, BiblesPage = 1, LanguagesPage = 2 };
+    /** Shows the given settings page. */
+    void selectPage(Page page);
+
 private slots:
     /**
      * @brief
@@ -47,7 +57,21 @@ private slots:
     void saveButton();
 
     void openFontDialog();
+    void populateBibleCombos();
+    void updateBibleStatus();
+    void addLocalBible();
 private:
+    QWidget *createBiblesPage();
+    void saveBibleSettings();
+
+    QTabWidget *m_tabs = nullptr;
+    QListWidget *m_pages = nullptr;
+    QLabel *m_header = nullptr;
+    QMap<int, QComboBox *> m_bibleCombos;
+    QMap<int, QLabel *> m_bibleStatus;
+    QCheckBox *m_openOnStartup = nullptr;
+    QCheckBox *m_restorePassage = nullptr;
+
     /**
      * @brief
      *
