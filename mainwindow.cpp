@@ -66,6 +66,7 @@
 #include "biblechooserdialog.h"
 #include "defaultbiblesettings.h"
 #include "resourceregistry.h"
+#include "iconmanager.h"
 
 /**
  * @desc construtor
@@ -111,6 +112,24 @@ MainWindow::MainWindow(QWidget *parent) :
         connect(systemAction, &QAction::triggered, [=]{ tm->setTheme(ThemeManager::System); tm->saveToSettings(); });
         connect(tm, &ThemeManager::themeChanged, updateChecked);
     }
+
+    // Lucide SVG icons, tinted with the active palette. They are
+    // refreshed whenever the theme or the system color scheme changes.
+    IconManager *icons = IconManager::instance();
+    const QList<QPair<QAction *, const char *>> iconBindings = {
+        {ui->actionOpen, "folder-open"}, {ui->actionNew, "file-plus"},
+        {ui->action_New, "file-plus"}, {ui->actionSave, "save"},
+        {ui->actionPrint, "printer"}, {ui->actionCopy, "copy"},
+        {ui->actionCut, "scissors"}, {ui->actionPaste, "clipboard-paste"},
+        {ui->actionUndo, "undo-2"}, {ui->actionRedo, "redo-2"},
+        {ui->actionZoomIn, "zoom-in"}, {ui->actionZoomOut, "zoom-out"},
+        {ui->actionZoomOriginal, "search"}, {ui->action_Settings, "settings"}
+    };
+    for(const auto &binding : iconBindings)
+        icons->bind(binding.first, QString::fromLatin1(binding.second));
+    ui->toolBar->setIconSize(QSize(IconManager::toolbarIconSize(), IconManager::toolbarIconSize()));
+    if(auto *tm = ThemeManager::instance())
+        connect(tm, &ThemeManager::colorSchemeApplied, icons, &IconManager::refresh);
 
     // Bibles are managed by the resource registry.
     connect(ResourceRegistry::instance(), &ResourceRegistry::resourcesChanged,
@@ -747,8 +766,8 @@ void MainWindow::addBooksToMenuBar(){
 
 void MainWindow::createBibleActions()
 {
-    actionOpenDefaultBible = new QAction(QIcon(":/icons/lucide/book-open.svg"),
-                                         tr("Open &Default Bible"), this);
+    actionOpenDefaultBible = new QAction(tr("Open &Default Bible"), this);
+    IconManager::instance()->bind(actionOpenDefaultBible, "book-open");
     actionOpenDefaultBible->setObjectName("actionOpenDefaultBible");
     actionOpenDefaultBible->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_B));
     actionOpenDefaultBible->setToolTip(tr("Open the general default bible in a new window"));
@@ -809,6 +828,7 @@ void MainWindow::rebuildDefaultBiblesMenu()
     QAction *choose = menuDefaultBibles->addAction(tr("Choose Bible\u2026"));
     connect(choose, &QAction::triggered, this, [this]{ chooseAndOpenBible(); });
     QAction *add = menuDefaultBibles->addAction(tr("Add Local Bible\u2026"));
+    add->setIcon(IconManager::instance()->icon("book-plus"));
     connect(add, &QAction::triggered, this, [this]{
         const BibleResource resource =
             BibleChooserDialog::addLocalBible(ResourceRegistry::instance(), this);
@@ -816,6 +836,7 @@ void MainWindow::rebuildDefaultBiblesMenu()
             openBible(resource);
     });
     QAction *configure = menuDefaultBibles->addAction(tr("Configure Default Bibles\u2026"));
+    configure->setIcon(IconManager::instance()->icon("settings"));
     connect(configure, &QAction::triggered, this, &MainWindow::showBibleSettings);
 }
 

@@ -28,6 +28,7 @@ find_package(Qt6 REQUIRED COMPONENTS
     Sql
     PrintSupport
     Xml
+    Svg
 )
 
 if(EMMETH_ENABLE_PDF)
@@ -81,6 +82,8 @@ set(EMMETH_SOURCES
     biblewindow.h
     biblechooserdialog.cpp
     biblechooserdialog.h
+    iconmanager.cpp
+    iconmanager.h
 )
 
 # --- UI Forms ---
@@ -126,6 +129,7 @@ target_link_libraries(Emmeth PRIVATE
     Qt6::Sql
     Qt6::PrintSupport
     Qt6::Xml
+    Qt6::Svg
 )
 
 if(EMMETH_ENABLE_PDF)
