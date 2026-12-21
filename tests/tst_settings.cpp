@@ -1,18 +1,20 @@
 #include <QTest>
 #include <QSettings>
 #include <QCoreApplication>
+#include <QTemporaryDir>
+#include "testsupport.h"
 
 class TestSettings : public QObject
 {
     Q_OBJECT
 
+    QTemporaryDir settingsDir;
+
 private slots:
     void initTestCase()
     {
-        QCoreApplication::setOrganizationName("EmmethTest");
-        QCoreApplication::setApplicationName("tst_settings");
-        QSettings settings;
-        settings.clear();
+        QVERIFY(settingsDir.isValid());
+        TestSupport::isolate(settingsDir.path(), "tst_settings");
     }
 
     void cleanupTestCase()

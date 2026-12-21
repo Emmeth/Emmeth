@@ -2,6 +2,8 @@
 #include <QDebug>
 #include <QDir>
 #include "../xmlreader.h"
+#include "testsupport.h"
+#include <QTemporaryDir>
 
 class TestXmlReader : public QObject
 {
@@ -9,6 +11,9 @@ class TestXmlReader : public QObject
 
 private:
     QString fixturesPath;
+    QTemporaryDir tempDir;
+
+    QString path(const QString &relative) const { return QDir(tempDir.path()).filePath(relative); }
 
 private slots:
     void initTestCase()
@@ -16,6 +21,8 @@ private slots:
         fixturesPath = QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("fixtures");
         if (!QDir(fixturesPath).exists())
             fixturesPath = QString(FIXTURES_DIR);
+        QVERIFY(tempDir.isValid());
+        QVERIFY(TestSupport::createLibrary(tempDir.path()));
     }
 
     void loadTanachReturnsContent()
@@ -126,6 +133,127 @@ private slots:
         xmlReader reader;
         QString result = reader.readBookTitle("/nonexistent/path/file.xml");
         QVERIFY(result.isEmpty());
+    }
+    /* ---- Format aware API ------------------------------------------ */
+
+    void detectFormats()
+    {
+        QCOMPARE(xmlReader::detectFormat(path("bibles/tanach-xml")), xmlReader::Format::TanachXml);
+        QCOMPARE(xmlReader::detectFormat(path("bibles/tanach-xml/Genesis.xml")), xmlReader::Format::TanachXml);
+        QCOMPARE(xmlReader::detectFormat(path("bibles/SBLGNTxml/sblgnt.xml")), xmlReader::Format::SblgntXml);
+        QCOMPARE(xmlReader::detectFormat(path("bibles/eng.xml")), xmlReader::Format::SimpleBibleXml);
+        QCOMPARE(xmlReader::detectFormat(path("bibles/lexicon.xml")), xmlReader::Format::Unknown);
+        QCOMPARE(xmlReader::detectFormat(path("does-not-exist.xml")), xmlReader::Format::Unknown);
+        QCOMPARE(xmlReader::detectFormat(fixturesPath + "/test_sblgnt.xml"), xmlReader::Format::SblgntXml);
+    }
+
+    void formatNamesRoundTrip()
+    {
+        for(auto format : {xmlReader::Format::TanachXml, xmlReader::Format::SblgntXml,
+                           xmlReader::Format::SimpleBibleXml})
+            QCOMPARE(xmlReader::formatFromName(xmlReader::formatName(format)), format);
+        QCOMPARE(xmlReader::formatFromName("osis"), xmlReader::Format::Unknown);
+    }
+
+    void tanachBooksInCanonicalOrderWithoutIndexFiles()
+    {
+        const auto books = xmlReader::readBooks(path("bibles/tanach-xml"), xmlReader::Format::TanachXml);
+        QCOMPARE(books.size(), 2);
+        QCOMPARE(books.at(0).key, QString("Genesis.xml"));   // not alphabetical (Exodus < Genesis)
+        QCOMPARE(books.at(1).key, QString("Exodus.xml"));
+        QVERIFY(books.at(0).oldTestament);
+    }
+
+    void renderTanachBook()
+    {
+        const RenderedBook book = xmlReader::renderBook(path("bibles/tanach-xml"),
+                                                        xmlReader::Format::TanachXml, "Exodus.xml");
+        QVERIFY2(book.isValid(), qPrintable(book.error));
+        QVERIFY(book.rightToLeft);
+        QCOMPARE(book.chapters, QStringList({"1", "2"}));
+        QCOMPARE(book.verseCounts, QList<int>({2, 3}));
+        QVERIFY(book.html.contains("id=\"ch_2\""));
+        QVERIFY(book.html.contains("id=\"c2_v3\""));
+        QVERIFY(book.html.contains("dir=\"rtl\""));
+        // Morpheme separators removed, no space after maqaf
+        QVERIFY(book.html.contains(QString::fromUtf8("אבג ")));
+        QVERIFY(book.html.contains(QString::fromUtf8("דה־וז")));
+    }
+
+    void sblgntBooksAndRendering()
+    {
+        const QString file = path("bibles/SBLGNTxml/sblgnt.xml");
+        const auto books = xmlReader::readBooks(file, xmlReader::Format::SblgntXml);
+        QCOMPARE(books.size(), 2);
+        QCOMPARE(books.at(0).key, QString("Mt"));
+        QCOMPARE(books.at(0).name, QString::fromUtf8("αβγ"));
+        QVERIFY(books.at(0).newTestament);
+
+        const RenderedBook book = xmlReader::renderBook(file, xmlReader::Format::SblgntXml, "Mt");
+        QVERIFY2(book.isValid(), qPrintable(book.error));
+        QVERIFY(!book.rightToLeft);
+        QCOMPARE(book.chapters, QStringList({"1", "2"}));
+        QCOMPARE(book.verseCounts, QList<int>({2, 3}));
+        QVERIFY(book.html.contains("id=\"c1_v1\""));
+        QVERIFY(book.html.contains("id=\"c2_v3\""));
+        QVERIFY(!book.html.contains("<p></p>"));
+
+        const RenderedBook mark = xmlReader::renderBook(file, xmlReader::Format::SblgntXml, "Mk");
+        QVERIFY(mark.isValid());
+        QCOMPARE(mark.chapters.size(), 1);
+        QVERIFY(!mark.html.contains(QString::fromUtf8("αβγ")));   // only the requested book
+    }
+
+    void simpleBibleBooksAndRendering()
+    {
+        const QString file = path("bibles/eng.xml");
+        const auto books = xmlReader::readBooks(file, xmlReader::Format::SimpleBibleXml);
+        QCOMPARE(books.size(), 3);
+        QCOMPARE(books.at(0).key, QString("Gen"));
+        QCOMPARE(books.at(0).name, QString("Genesis"));
+        QVERIFY(books.at(0).oldTestament);
+        QVERIFY(books.at(2).newTestament);
+
+        const RenderedBook book = xmlReader::renderBook(file, xmlReader::Format::SimpleBibleXml, "Gen");
+        QVERIFY2(book.isValid(), qPrintable(book.error));
+        QCOMPARE(book.verseCounts, QList<int>({3, 2}));
+        QVERIFY(book.html.contains("<i>marked</i> alpha"));     // italics kept, spacing intact
+        QVERIFY(!book.html.contains("six zeta"));               // other book not rendered
+        QVERIFY(!book.rightToLeft);
+    }
+
+    void simpleBibleHebrewIsRightToLeft()
+    {
+        const QString file = path("hebrew.xml");
+        QVERIFY(TestSupport::writeFile(file, TestSupport::simpleBible("HEB", "Hebrew", TestSupport::hebrewText(), false)));
+        const RenderedBook book = xmlReader::renderBook(file, xmlReader::Format::SimpleBibleXml, "Gen");
+        QVERIFY(book.isValid());
+        QVERIFY(book.rightToLeft);
+        QVERIFY(book.html.contains("dir=\"rtl\""));
+    }
+
+    void htmlSpecialCharactersAreEscaped()
+    {
+        const QString file = path("escape.xml");
+        QVERIFY(TestSupport::writeFile(file, TestSupport::simpleBible("ESC", "Escape", "a &lt;b&gt; &amp; c", false)));
+        const RenderedBook book = xmlReader::renderBook(file, xmlReader::Format::SimpleBibleXml, "Gen");
+        QVERIFY(book.isValid());
+        QVERIFY(book.html.contains("a &lt;b&gt; &amp; c"));
+        QVERIFY(!book.html.contains("<b> &"));
+    }
+
+    void unknownBookAndBrokenXmlReportErrors()
+    {
+        const RenderedBook missing = xmlReader::renderBook(path("bibles/eng.xml"),
+                                                           xmlReader::Format::SimpleBibleXml, "Rev");
+        QVERIFY(!missing.isValid());
+        QVERIFY(!missing.error.isEmpty());
+
+        const QString broken = path("broken.xml");
+        QVERIFY(TestSupport::writeFile(broken, "<bible><book num=\"Gen\"><chapter num=\"1\"><verse num=\"1\">x</chapter>"));
+        const RenderedBook result = xmlReader::renderBook(broken, xmlReader::Format::SimpleBibleXml, "Gen");
+        QVERIFY(!result.isValid());
+        QVERIFY(!result.error.isEmpty());
     }
 };
 

@@ -16,9 +16,9 @@ set(CMAKE_AUTORCC ON)
 
 # --- Options ---
 option(EMMETH_ENABLE_PDF "Enable PDF support (requires Qt6::Pdf)" OFF)
-option(BUILD_TESTING "Build tests" ON)
 
-enable_testing()
+# Provides the BUILD_TESTING option (default ON) and enables CTest.
+include(CTest)
 
 # --- Find Qt 6 ---
 find_package(Qt6 REQUIRED COMPONENTS
@@ -40,8 +40,9 @@ if(EMMETH_ENABLE_PDF)
 endif()
 
 # --- Sources ---
+# Everything except main.cpp is built into a static library that is
+# shared by the application and the tests.
 set(EMMETH_SOURCES
-    main.cpp
     mainwindow.cpp
     mainwindow.h
     xmlreader.cpp
@@ -102,7 +103,6 @@ set(EMMETH_RESOURCES
     strings.qrc
     gpl.qrc
     files.qrc
-    lucide.qrc
 )
 
 # --- macOS bundle configuration ---
@@ -114,17 +114,13 @@ if(APPLE)
     )
 endif()
 
-# --- Executable ---
-qt_add_executable(Emmeth
-    MACOSX_BUNDLE
+# --- Core library ---
+qt_add_library(emmeth_core STATIC
     ${EMMETH_SOURCES}
     ${EMMETH_FORMS}
-    ${EMMETH_RESOURCES}
-    $<$<PLATFORM_ID:Darwin>:${EMMETH_ICON}>
 )
-
-# --- Link libraries ---
-target_link_libraries(Emmeth PRIVATE
+target_include_directories(emmeth_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(emmeth_core PUBLIC
     Qt6::Core
     Qt6::Gui
     Qt6::Widgets
@@ -134,10 +130,43 @@ target_link_libraries(Emmeth PRIVATE
     Qt6::Svg
 )
 
+# Lucide icons (ISC/MIT, see assets/icons/lucide/LICENSE). qt_add_resources
+# keeps the resources linked even though the library is static.
+qt_add_resources(emmeth_core "lucide_icons"
+    PREFIX "/icons/lucide"
+    BASE "assets/icons/lucide"
+    FILES
+        assets/icons/lucide/book-open.svg
+        assets/icons/lucide/book-plus.svg
+        assets/icons/lucide/clipboard-paste.svg
+        assets/icons/lucide/copy.svg
+        assets/icons/lucide/file-plus.svg
+        assets/icons/lucide/folder-open.svg
+        assets/icons/lucide/printer.svg
+        assets/icons/lucide/redo-2.svg
+        assets/icons/lucide/save.svg
+        assets/icons/lucide/scissors.svg
+        assets/icons/lucide/search.svg
+        assets/icons/lucide/settings.svg
+        assets/icons/lucide/undo-2.svg
+        assets/icons/lucide/zoom-in.svg
+        assets/icons/lucide/zoom-out.svg
+)
+
 if(EMMETH_ENABLE_PDF)
-    target_link_libraries(Emmeth PRIVATE Qt6::Pdf Qt6::PdfWidgets)
-    target_compile_definitions(Emmeth PRIVATE EMMETH_HAS_PDF=1)
+    target_link_libraries(emmeth_core PUBLIC Qt6::Pdf Qt6::PdfWidgets)
+    target_compile_definitions(emmeth_core PUBLIC EMMETH_HAS_PDF=1)
 endif()
+
+# --- Executable ---
+qt_add_executable(Emmeth
+    MACOSX_BUNDLE
+    main.cpp
+    ${EMMETH_RESOURCES}
+    $<$<PLATFORM_ID:Darwin>:${EMMETH_ICON}>
+)
+
+target_link_libraries(Emmeth PRIVATE emmeth_core)
 
 # --- macOS bundle properties ---
 if(APPLE)
@@ -163,67 +192,35 @@ install(TARGETS Emmeth
 )
 
 # --- Tests ---
+# Qt Test executables registered with CTest. Every test runs on the
+# offscreen platform, uses temporary directories and isolated QSettings
+# (see tests/testsupport.h) and never scans the developer's library.
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)
 
     set(FIXTURES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
-    # XMLReader tests
-    qt_add_executable(tst_xmlreader
-        tests/tst_xmlreader.cpp
-        xmlreader.cpp
-        xmlreader.h
-    )
-    target_link_libraries(tst_xmlreader PRIVATE
-        Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Xml Qt6::Test
-    )
-    target_compile_definitions(tst_xmlreader PRIVATE FIXTURES_DIR="${FIXTURES_DIR}")
-    add_test(NAME XMLReaderTest COMMAND tst_xmlreader)
+    function(emmeth_add_test name source)
+        qt_add_executable(${name} ${source} tests/testsupport.h)
+        target_link_libraries(${name} PRIVATE emmeth_core Qt6::Test)
+        target_compile_definitions(${name} PRIVATE FIXTURES_DIR="${FIXTURES_DIR}")
+        set_target_properties(${name} PROPERTIES MACOSX_BUNDLE FALSE)
+        add_test(NAME ${ARGN} COMMAND ${name})
+        set_tests_properties(${ARGN} PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;EMMETH_NO_LIBRARY_AUTODETECT=1"
+            TIMEOUT 120
+        )
+    endfunction()
 
-    # ThemeManager tests
-    qt_add_executable(tst_thememanager
-        tests/tst_thememanager.cpp
-        thememanager.cpp
-        thememanager.h
-    )
-    target_link_libraries(tst_thememanager PRIVATE
-        Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test
-    )
-    add_test(NAME ThemeManagerTest COMMAND tst_thememanager)
-
-    # Document save tests
-    qt_add_executable(tst_documentsave
-        tests/tst_documentsave.cpp
-    )
-    target_link_libraries(tst_documentsave PRIVATE
-        Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test
-    )
-    add_test(NAME DocumentSaveTest COMMAND tst_documentsave)
-
-    # Settings tests
-    qt_add_executable(tst_settings
-        tests/tst_settings.cpp
-    )
-    target_link_libraries(tst_settings PRIVATE
-        Qt6::Core Qt6::Test
-    )
-    add_test(NAME SettingsTest COMMAND tst_settings)
-
-    # Navigation tests (GUI stub)
-    qt_add_executable(tst_navigation
-        tests/tst_navigation.cpp
-    )
-    target_link_libraries(tst_navigation PRIVATE
-        Qt6::Core Qt6::Test
-    )
-    add_test(NAME NavigationTest COMMAND tst_navigation)
-
-    # TextEditor tests (GUI stub)
-    qt_add_executable(tst_texteditor
-        tests/tst_texteditor.cpp
-    )
-    target_link_libraries(tst_texteditor PRIVATE
-        Qt6::Core Qt6::Test
-    )
-    add_test(NAME TextEditorTest COMMAND tst_texteditor)
+    emmeth_add_test(tst_xmlreader          tests/tst_xmlreader.cpp          XMLReaderTest)
+    emmeth_add_test(tst_navigation         tests/tst_navigation.cpp         NavigationTest)
+    emmeth_add_test(tst_documentsave       tests/tst_documentsave.cpp       DocumentSaveTest)
+    emmeth_add_test(tst_htmlroundtrip      tests/tst_htmlroundtrip.cpp      HtmlRoundtripTest)
+    emmeth_add_test(tst_pathmanager        tests/tst_pathmanager.cpp        PathManagerTest)
+    emmeth_add_test(tst_thememanager       tests/tst_thememanager.cpp       ThemeManagerTest)
+    emmeth_add_test(tst_zoom               tests/tst_zoom.cpp               ZoomTest)
+    emmeth_add_test(tst_defaultbiblesettings tests/tst_defaultbiblesettings.cpp DefaultBibleSettingsTest)
+    emmeth_add_test(tst_iconmanager        tests/tst_iconmanager.cpp        IconManagerTest)
+    emmeth_add_test(tst_texteditor         tests/tst_texteditor.cpp         TextEditorTest)
+    emmeth_add_test(tst_settings           tests/tst_settings.cpp           SettingsTest)
 endif()
