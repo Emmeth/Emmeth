@@ -69,6 +69,8 @@ set(EMMETH_SOURCES
     searchresultitem.h
     thememanager.cpp
     thememanager.h
+    pathmanager.cpp
+    pathmanager.h
 )
 
 # --- UI Forms ---

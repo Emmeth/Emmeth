@@ -11,6 +11,7 @@
  **********************************/
 
 #include "texteditor.h"
+#include "pathmanager.h"
 
 #include <QString>
 #include <QFile>
@@ -416,10 +417,11 @@ void TextEditor::openFile(){
     //TODO: make available for translation
     QString fileName = QFileDialog::getOpenFileName(this,
                                                     QObject::tr("Load file"),
-                                                    "../../",
+                                                    PathManager::lastDirectory(PathManager::Role::DocumentOpen),
                                                     QObject::tr("Text Files (*.txt);;OpenDocument Files (*.odt);;Word Files (*.doc *.docx);;HTML Files(*.html *.htm)"));
 
     if(!fileName.isEmpty()){
+        PathManager::rememberFile(PathManager::Role::DocumentOpen, fileName);
         QFile file(fileName);
 
         if(file.open(QFile::ReadOnly | QFile::Text)){
@@ -459,10 +461,13 @@ bool TextEditor::saveFile(){
 void TextEditor::saveAs(){
     QString name = QFileDialog::getSaveFileName(this,
         tr("Save file as"),
-        saveFileName,
+        saveFileName.isEmpty()
+            ? PathManager::lastDirectory(PathManager::Role::DocumentSave)
+            : saveFileName,
         tr("HTML Files (*.html *.htm);;Text Files (*.txt);;All Files (*)"));
 
     if(!name.isEmpty()){
+        PathManager::rememberFile(PathManager::Role::DocumentSave, name);
         saveFileName = name;
         saveFile();
         setCurrentFileName(name);

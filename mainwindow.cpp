@@ -60,6 +60,7 @@
 #include <QStringConverter>
 #include <QTextEdit>
 #include "thememanager.h"
+#include "pathmanager.h"
 
 /**
  * @desc construtor
@@ -172,8 +173,9 @@ void MainWindow::openFile()
 QString MainWindow::openFileDialog(){
     QString fileName = QFileDialog::getOpenFileName(this,
         tr("Load file"),
-        QString(),
+        PathManager::lastDirectory(PathManager::Role::DocumentOpen),
         tr("Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;TXT Files (*.txt);;HTML Files (*.htm *.html)"));
+    PathManager::rememberFile(PathManager::Role::DocumentOpen, fileName);
     return fileName;
 }
 
@@ -189,10 +191,11 @@ QStringList MainWindow::openFilesDialog(){
     QFileDialog dialog(this);
     QStringList fileNames = dialog.getOpenFileNames(this,
                                                     tr("Load files"),
-                                                    "../../",
+                                                    PathManager::lastDirectory(PathManager::Role::DocumentOpen),
                                                     tr("Emmeth Files (*.emt);; XML Files (*.xml);; PDF Files (*.pdf);; TXT Files (*.txt);; HTML Files (*.html *.htm"));
 
     if(!fileNames.isEmpty()){
+        PathManager::rememberFile(PathManager::Role::DocumentOpen, fileNames.first());
         return fileNames;
         //TODO: iterate through the filenames and open multiple mdiAreas
 
@@ -281,11 +284,14 @@ bool MainWindow::save(QString fileName)
 bool MainWindow::saveAs() {
     QString name = QFileDialog::getSaveFileName(this,
         tr("Save as"),
-        fileSaveName,
+        fileSaveName.isEmpty()
+            ? PathManager::lastDirectory(PathManager::Role::DocumentSave)
+            : fileSaveName,
         tr("HTML Files (*.htm *.html);;TXT files (*.txt);;All Files (*)"));
 
     if(name.isEmpty())
         return false;
+    PathManager::rememberFile(PathManager::Role::DocumentSave, name);
 
     if(!(name.endsWith(".txt", Qt::CaseInsensitive)
          || name.endsWith(".htm", Qt::CaseInsensitive)
@@ -813,8 +819,7 @@ void MainWindow::bookInfo(){
     //QLabel *label = new QLabel();
     xmlReader *reader = new xmlReader();
 
-    //FIXME: OsX, Win, Linux
-    QString result = reader->loadInfo(QCoreApplication::applicationDirPath() + "/../../../../../../library/bibles/tanach-xml/Genesis.xml");
+    QString result = reader->loadInfo(QDir(PathManager::biblesDirectory()).filePath("tanach-xml/Genesis.xml"));
     //label->setText(result);
 
     textEdit->setText(result);
@@ -891,12 +896,12 @@ void MainWindow::on_actionZoomOriginal_triggered()
 
 void MainWindow::getBookNames()
 {
-    libraryBasePath = QCoreApplication::applicationDirPath()
-        + "/../../../../../../library/bibles/tanach-xml/";
+    const QString bibles = PathManager::biblesDirectory();
+    libraryBasePath = bibles.isEmpty() ? QString() : QDir(bibles).filePath("tanach-xml");
     QDir dir(libraryBasePath);
 
-    if(!dir.exists()){
-        qDebug() << "Library path not found:" << dir.absolutePath();
+    if(libraryBasePath.isEmpty() || !dir.exists()){
+        qDebug() << "Library path not found:" << libraryBasePath;
         return;
     }
 
@@ -1107,16 +1112,18 @@ void MainWindow::addBooksToMenuBar(){
 void MainWindow::defaultBook(QString book){
     //default books from the Main Menu
 
-    //get standart paths, different on each platfrom.
-    //FIXME: check platforms and include files on install
-    //XXX QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-
-    QString path = QCoreApplication::applicationDirPath()+("/../../../../../..");
+    const QString bibles = PathManager::biblesDirectory();
+    if(bibles.isEmpty()){
+        QMessageBox::information(this, tr("Library"),
+            tr("No local library was found."));
+        return;
+    }
+    QString path;
     if(book == "wlc"){
-        path.append("/library/bibles/tanach-xml/Genesis.xml");
+        path = QDir(bibles).filePath("tanach-xml/Genesis.xml");
     }
     if(book == "sblgnt"){
-        path.append("/library/bibles/SBLGNTxml/sblgnt.xml");
+        path = QDir(bibles).filePath("SBLGNTxml/sblgnt.xml");
     }
     if(!path.isEmpty()){
         qDebug() << "path:" << path;
