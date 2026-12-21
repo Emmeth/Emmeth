@@ -23,7 +23,7 @@ class TextEditor : public QWidget
 {
     Q_OBJECT
 public:
-    TextEditor(QWidget *parent = 0);
+    TextEditor(QWidget *parent = nullptr);
     /**
      * @brief
      *

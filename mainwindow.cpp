@@ -15,7 +15,7 @@
 #include "xmlreader.h"
 #include "aboutDialog.h"
 #include "texteditor.h"
-#include "pdfreader.h"
+// #include "pdfreader.h"
 
 #include <QMessageBox>
 #include <QtCore>
@@ -158,7 +158,7 @@ QString MainWindow::openFileDialog(){
         messageBox.exec();
 
         //TODO: throw an execption and continue without drawing a new mdiArea
-    return 0;
+    return QString();
     }
 }
 
@@ -318,7 +318,7 @@ void MainWindow::loadFile(QString fileName, bool newFile)
 
         // If the file returns nothing,
         // don't continue.
-        if(result != NULL){
+        if(!result.isEmpty()){
             QStringList Verses = reader->readChapterVerses(fileName);
             bookName = reader->readBookTitle(fileName);
 
@@ -1030,15 +1030,8 @@ void MainWindow::addBooksToMenuBar(){
     QAction* sblgnt = new QAction("SBLGNT",this);
     menuBibles->addAction(sblgnt);
 
-    //connect signals.
-    QSignalMapper* signalMapper = new QSignalMapper(this);
-
-    connect(wlc, SIGNAL(triggered(bool)), signalMapper, SLOT(map()));
-    connect(sblgnt, SIGNAL(triggered(bool)), signalMapper, SLOT(map()));
-
-    signalMapper->setMapping(wlc, "wlc");
-    signalMapper->setMapping(sblgnt, "sblgnt");
-    connect(signalMapper, SIGNAL(mapped(QString)), this, SLOT(defaultBook(QString)));
+    connect(wlc, &QAction::triggered, this, [this]() { defaultBook("wlc"); });
+    connect(sblgnt, &QAction::triggered, this, [this]() { defaultBook("sblgnt"); });
 
     //TODO: dynamically add bibles from the library
     //menuBibles->addActions(germanBibles);

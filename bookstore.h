@@ -21,7 +21,7 @@ public:
      *
      * @param parent
      */
-    explicit bookstore(QWidget *parent = 0);
+    explicit bookstore(QWidget *parent = nullptr);
     /**
      * @brief
      *

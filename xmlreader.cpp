@@ -53,7 +53,7 @@ QString xmlReader::load(QString fileName){
 
         if(xml.hasError() == true) {
             xml.raiseError("Error handling xml document");
-            return NULL;
+            return QString();
         }
 
         //XXX qDebug() << "Encoding: " + xml.documentEncoding().toString();
@@ -155,11 +155,11 @@ QString xmlReader::load(QString fileName){
 
         if (xml.hasError()) {
             // do error handling
-            QMessageBox::critical(0, "Error",xml.errorString(),QMessageBox::Close);
+            QMessageBox::critical(nullptr, "Error",xml.errorString(),QMessageBox::Close);
             xml.raiseError();
             qDebug() << "Error string: " << xml.errorString();
             qDebug() << "Error: " << xml.error();
-            return NULL;
+            return QString();
         }
 
         //qDebug() << "Result: " + result;
@@ -171,7 +171,7 @@ QString xmlReader::load(QString fileName){
     } catch (...) { //FIXME: find right exception handler.
         qDebug() << "Error reading file: ";
 
-        return NULL;
+        return QString();
     }
 
 }

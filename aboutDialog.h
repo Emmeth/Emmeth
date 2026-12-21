@@ -18,7 +18,7 @@ public:
      * @brief
      *
      */
-    explicit AboutDialog(QWidget *parent = 0);
+    explicit AboutDialog(QWidget *parent = nullptr);
     ~AboutDialog();
 
 signals:
