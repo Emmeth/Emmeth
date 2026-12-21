@@ -57,6 +57,8 @@ private slots:
      *
      */
     void on_actionOpen_triggered();
+    void on_actionSave_triggered();
+    void on_actionSave_As_triggered();
     /**
      * @brief
      *
@@ -193,7 +195,8 @@ private:
     QFile file; /**< TODO: describe */
     QString fileName; /** The name of the file to be loaded. */
     QString bookName;
-    QFont font; /* Main font */
+    QStringList chapterVerses;
+    QFont font;
 
     /**
      * @brief

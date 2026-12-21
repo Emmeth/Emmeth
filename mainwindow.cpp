@@ -54,7 +54,10 @@
 #include "logindialog.h"
 #include <QDir>
 #include <QAction>
+#include <QActionGroup>
+#include <QSaveFile>
 #include <QTextEdit>
+#include "thememanager.h"
 
 /**
  * @desc construtor
@@ -75,6 +78,32 @@ MainWindow::MainWindow(QWidget *parent) :
     setCentralWidget(mdiArea);
     mdiArea->show();
     addBooksToMenuBar();
+
+    QMenu *menuTheme = new QMenu(tr("&Theme"), this);
+    menuBar()->addMenu(menuTheme);
+    auto *themeGroup = new QActionGroup(this);
+    QAction *lightAction = menuTheme->addAction(tr("&Light"));
+    QAction *darkAction = menuTheme->addAction(tr("&Dark"));
+    QAction *systemAction = menuTheme->addAction(tr("&System"));
+    lightAction->setCheckable(true);
+    darkAction->setCheckable(true);
+    systemAction->setCheckable(true);
+    themeGroup->addAction(lightAction);
+    themeGroup->addAction(darkAction);
+    themeGroup->addAction(systemAction);
+    auto *tm = ThemeManager::instance();
+    if(tm){
+        auto updateChecked = [=](ThemeManager::Theme t){
+            lightAction->setChecked(t == ThemeManager::Light);
+            darkAction->setChecked(t == ThemeManager::Dark);
+            systemAction->setChecked(t == ThemeManager::System);
+        };
+        updateChecked(tm->currentTheme());
+        connect(lightAction, &QAction::triggered, [=]{ tm->setTheme(ThemeManager::Light); tm->saveToSettings(); });
+        connect(darkAction, &QAction::triggered, [=]{ tm->setTheme(ThemeManager::Dark); tm->saveToSettings(); });
+        connect(systemAction, &QAction::triggered, [=]{ tm->setTheme(ThemeManager::System); tm->saveToSettings(); });
+        connect(tm, &ThemeManager::themeChanged, updateChecked);
+    }
 
     //set additional information for the application.
     QApplication::setApplicationName("Emmeth");
@@ -97,6 +126,16 @@ MainWindow::~MainWindow()
 {
     //destroy the user interface.
     delete ui;
+}
+
+void MainWindow::on_actionSave_triggered()
+{
+    save(fileSaveName);
+}
+
+void MainWindow::on_actionSave_As_triggered()
+{
+    saveAs();
 }
 
 /**
@@ -135,31 +174,11 @@ void MainWindow::openFile()
 
 
 QString MainWindow::openFileDialog(){
-    //creates a file dialog to open files
-
-    QFileDialog dialog(this);
-    dialog.setViewMode(QFileDialog::Detail);
-    QString fileName = dialog.getOpenFileName(this,
-                                              tr("Load file"),
-                                              "../../",
-                                              tr("Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;TXT Files (*.txt);;HTML Files (*.htm *.html)"));
-
-    if(!fileName.isEmpty()){
-        return fileName;
-    }else {
-        //returns an error
-        // TODO: no need for an errror, if the dialog is cancelled.
-
-        QMessageBox messageBox;
-        messageBox.critical(this,
-                            tr("Error"),
-                            tr("Could not open file"),
-                            QMessageBox::Ok);
-        messageBox.exec();
-
-        //TODO: throw an execption and continue without drawing a new mdiArea
-    return QString();
-    }
+    QString fileName = QFileDialog::getOpenFileName(this,
+        tr("Load file"),
+        QString(),
+        tr("Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;TXT Files (*.txt);;HTML Files (*.htm *.html)"));
+    return fileName;
 }
 
 /**
@@ -198,26 +217,33 @@ QStringList MainWindow::openFilesDialog(){
 
 bool MainWindow::save(QString fileName)
 {
-    //saves a file
-
-    if(fileSaveName.isEmpty())
-        saveAs();               //calls opens save file dialog, if the name is empty.
-
-    QFile file(fileName);
-    try{
-        if(!file.open(QIODevice::WriteOnly))
-            return false;
-        QDataStream out(&file);
-        file.close();
-        qDebug() << "File succesfull written";  //success
-    }catch(...){
-        qDebug() << "Error writing file";
-        return false;                           //throws the error
+    if(fileName.isEmpty()){
+        return saveAs();
     }
 
-    //TODO: determine the file type
+    QSaveFile file(fileName);
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Text)){
+        QMessageBox::warning(this, tr("Error"),
+            tr("Cannot write file %1:\n%2").arg(fileName, file.errorString()));
+        return false;
+    }
 
-    //TODO: save according to type
+    QTextStream out(&file);
+    if(fileName.endsWith(".html", Qt::CaseInsensitive)
+       || fileName.endsWith(".htm", Qt::CaseInsensitive)){
+        out << textEdit->toHtml();
+    } else {
+        out << textEdit->toPlainText();
+    }
+
+    if(!file.commit()){
+        QMessageBox::warning(this, tr("Error"),
+            tr("Cannot write file %1:\n%2").arg(fileName, file.errorString()));
+        return false;
+    }
+
+    fileSaveName = fileName;
+    statusBar()->showMessage(tr("File saved"), 3000);
     return true;
 }
 
@@ -230,24 +256,20 @@ bool MainWindow::save(QString fileName)
  */
 
 bool MainWindow::saveAs() {
-    QString fileSaveName = QFileDialog::getSaveFileName(this,
-                                                        tr("Save as"),
-                                                        QString(),
-                                                        tr("TXT files (*.txt);; RTF files (*.rtf);; ODT files (*.odt);;HTML Files (*.htm *.html);;All Files (*)"));
+    QString name = QFileDialog::getSaveFileName(this,
+        tr("Save as"),
+        fileSaveName,
+        tr("HTML Files (*.htm *.html);;TXT files (*.txt);;All Files (*)"));
 
-    if (fileSaveName.isEmpty())
-        return false;                       //throw an exceoption if the file name is empty
+    if(name.isEmpty())
+        return false;
 
-    if (! (fileSaveName.endsWith(".txt", Qt::CaseInsensitive)
-           || fileSaveName.endsWith(".rtf", Qt::CaseInsensitive)
-           || fileSaveName.endsWith(".odt", Qt::CaseInsensitive)
-           || fileSaveName.endsWith(".htm", Qt::CaseInsensitive)
-           || fileSaveName.endsWith(".html", Qt::CaseInsensitive)) )
+    if(!(name.endsWith(".txt", Qt::CaseInsensitive)
+         || name.endsWith(".htm", Qt::CaseInsensitive)
+         || name.endsWith(".html", Qt::CaseInsensitive)))
+        name += ".html";
 
-        fileSaveName += ".txt"; // default
-
-    bool result = save(fileSaveName);       //saves the file
-    return result;
+    return save(name);
 }
 /**
  * @desc opens the about window
@@ -320,7 +342,7 @@ void MainWindow::loadFile(QString fileName, bool newFile)
         // If the file returns nothing,
         // don't continue.
         if(!result.isEmpty()){
-            QStringList Verses = reader->readChapterVerses(fileName);
+            chapterVerses = reader->readChapterVerses(fileName);
             bookName = reader->readBookTitle(fileName);
 
             // build UI
@@ -328,18 +350,28 @@ void MainWindow::loadFile(QString fileName, bool newFile)
             createMdiArea(result);
             //XXX }
 
-            // add book name, chapter and verses
-            // exception handler for if bookname is not found.
             if(!bookName.isEmpty()){
-                qDebug() << cmbBook->findText(bookName);
+                cmbBook->blockSignals(true);
+                cmbChapter->blockSignals(true);
+                cmbVerse->blockSignals(true);
+
                 cmbBook->setCurrentIndex(cmbBook->findText(bookName));
-                //XXX cmbBook->addItem(bookName);
-                for(int i = 1; i <= Verses.count(); i++){
+
+                cmbChapter->clear();
+                for(int i = 1; i <= chapterVerses.count(); i++){
                     cmbChapter->addItem(QString::number(i));
                 }
-                for(int i = 1; i <= Verses[0].toInt(); i++){
-                    cmbVerse->addItem(QString::number(i));
+
+                cmbVerse->clear();
+                if(!chapterVerses.isEmpty()){
+                    for(int i = 1; i <= chapterVerses[0].toInt(); i++){
+                        cmbVerse->addItem(QString::number(i));
+                    }
                 }
+
+                cmbBook->blockSignals(false);
+                cmbChapter->blockSignals(false);
+                cmbVerse->blockSignals(false);
             }
         }else {
            QErrorMessage *errorMessage = new QErrorMessage(this);
@@ -403,11 +435,25 @@ void MainWindow::on_actionQuit_triggered()
  */
 
 void MainWindow::closeEvent(QCloseEvent *event){
-    //close all child Dialogs.
+    if(textEdit && textEdit->document()->isModified()){
+        auto answer = QMessageBox::question(this, tr("Unsaved Changes"),
+            tr("The document has been modified.\nDo you want to save your changes?"),
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+        if(answer == QMessageBox::Save){
+            if(!save(fileSaveName)){
+                event->ignore();
+                return;
+            }
+        } else if(answer == QMessageBox::Cancel){
+            event->ignore();
+            return;
+        }
+    }
     QList<QDialog *> allDialogs = findChildren<QDialog *>();
     for(int i = 0; i < allDialogs.size(); ++i) {
         allDialogs.at(i)->close();
     }
+    event->accept();
 }
 
 /**
@@ -479,20 +525,12 @@ void MainWindow::createMdiArea(QString content){
     textEdit->setText(content);
     textEdit->setReadOnly(true);
 
-    //TODO: set background color in the settings.
-    //set background color
-    QColor color;
-    color.setRgb(236,240,241);
-    QPalette palette = textEdit->palette();
-    palette.setColor(QPalette::Base, color);
-    textEdit->setPalette(palette);
+    textEdit->setAutoFillBackground(true);
 
     //create context menu
     textEdit->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(textEdit,
-            SIGNAL(customContextMenuRequest(const QPoint&)),
-            this,
-            SLOT(showContextMenu(const QPoint &)));
+    connect(textEdit, &QWidget::customContextMenuRequested,
+            this, &MainWindow::showContextMenu);
 
     //Align scrollbar to the left for Hebrew
     textEdit->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -549,10 +587,9 @@ void MainWindow::createMdiArea(QString content){
     //XXX subWindow->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     
     
-    //add copy and paste connectors
-    connect(ui->actionCut, SIGNAL(triggered),this, SLOT(cut()));
-    connect(ui->actionCopy, SIGNAL(triggered),this, SLOT(copy()));
-    connect(ui->actionPaste, SIGNAL(triggered),this, SLOT(paste()));
+    connect(ui->actionCut, &QAction::triggered, this, &MainWindow::cut);
+    connect(ui->actionCopy, &QAction::triggered, this, &MainWindow::copy);
+    connect(ui->actionPaste, &QAction::triggered, this, &MainWindow::paste);
 
     //XXX subWindow->show();
 
@@ -595,14 +632,17 @@ void MainWindow::createSearchArea(){
 
     gridLayout->addLayout(hBoxLayout,0,0);
 
-    //add the book Names
+    cmbBook->blockSignals(true);
+    cmbChapter->blockSignals(true);
+    cmbVerse->blockSignals(true);
     getBookNames();
+    cmbBook->blockSignals(false);
+    cmbChapter->blockSignals(false);
+    cmbVerse->blockSignals(false);
 
-    //add slots
-    //FIXME: these slots are conditional and trigger an error on compiling.
-    QObject::connect(cmbBook, SIGNAL(currentIndexChanged(int)), this, SLOT(bookNameChanged()));
-    QObject::connect(cmbChapter, SIGNAL(currentIndexChanged(int)), this, SLOT(on_action_cmbChapter_triggered()));
-    QObject::connect(cmbVerse, SIGNAL(currentIndexChanged(int)),this, SLOT(on_action_cmbVerse_triggered()));
+    connect(cmbBook, &QComboBox::currentIndexChanged, this, &MainWindow::bookNameChanged);
+    connect(cmbChapter, &QComboBox::currentIndexChanged, this, &MainWindow::on_action_cmbChapter_triggered);
+    connect(cmbVerse, &QComboBox::currentIndexChanged, this, &MainWindow::on_action_cmbVerse_triggered);
 
 
 }
@@ -747,7 +787,7 @@ void MainWindow::bookInfo(){
     xmlReader *reader = new xmlReader();
 
     //FIXME: OsX, Win, Linux
-    QString result = reader->loadInfo(QCoreApplication::applicationDirPath() + "\\library\\bibles\\tanach-xml\\Genesis.xml");
+    QString result = reader->loadInfo(QCoreApplication::applicationDirPath() + "/../../../../../../library/bibles/tanach-xml/Genesis.xml");
     //label->setText(result);
 
     textEdit->setText(result);
@@ -802,7 +842,7 @@ void MainWindow::on_actionZoomIn_triggered()
     QFont font = textEdit->font();
     int size = font.pointSize();
     qDebug() << size;
-    font.setPointSize(size++);
+    font.setPointSize(size + 1);
     textEdit->setFont(font);
 }
 
@@ -853,7 +893,7 @@ void MainWindow::getBookNames()
                              << "Psalms"
                              << "Proverbs"
                              << "Ecclesiastes"
-                             << "Song of Solomon"
+                             << "Song of Songs"
                              << "Isaiah"
                              << "Jeremiah"
                              << "Lamentations"
@@ -884,37 +924,29 @@ void MainWindow::bookNameChanged(){
 }
 
 void MainWindow::changeBook(){
-    //define path, used with
-    QStringList path = QStandardPaths::standardLocations(QStandardPaths::AppDataLocation);
     bookName = cmbBook->currentText();
-    //check if number is at the beginning.
-    if(!bookName.isEmpty()){
-        if(bookName.at(0) == QLatin1Char('1') || bookName.at(0) == QLatin1Char('2')){
-            QString number(bookName.at(0));
-            bookName.remove(0,2);
-            bookName.append(" ");
-            bookName.append(number);
-        }
-        bookName.replace(" ", "_");
-        bookName.append(".xml");
-        //open file in the right directory
-        qDebug() << "Path: " << path.first();
-        QString libraryPath = path.first();
-        libraryPath.append("\\library\\bibles\\tanach-xml\\"); //TODO: change to any other library
-        QDir pathLibrary = libraryPath;
-        qDebug() << "libraryPath:" << libraryPath;
-        if(pathLibrary.exists())
-        {
-            //ApplicationPath/library/bibles/Translation/Name[_Number].xml
-            //FIXME: deactivated for testing
-            QString fileName = QString(libraryPath);
-            fileName.append(bookName);
-            loadFile(fileName);
-        }else{
-            qDebug() << "Cannot open path: " + QString(pathLibrary.path());
-        }
-    }else{
-        qDebug() << "Error reading book name.";
+    if(bookName.isEmpty())
+        return;
+
+    QString xmlName = bookName;
+    if(xmlName.at(0) == QLatin1Char('1') || xmlName.at(0) == QLatin1Char('2')){
+        QChar number = xmlName.at(0);
+        xmlName.remove(0, 2);
+        xmlName.append("_");
+        xmlName.append(number);
+    }
+    xmlName.replace(" ", "_");
+    xmlName.append(".xml");
+
+    QString libraryPath = QCoreApplication::applicationDirPath()
+        + "/../../../../../../library/bibles/tanach-xml/";
+    QDir pathLibrary(libraryPath);
+    if(pathLibrary.exists()){
+        QString fileName = pathLibrary.absoluteFilePath(xmlName);
+        qDebug() << "Loading book:" << fileName;
+        loadFile(fileName);
+    } else {
+        qDebug() << "Library path not found:" << pathLibrary.absolutePath();
     }
 }
 
@@ -965,12 +997,22 @@ void MainWindow::on_action_cmbVerse_triggered(){
 }
 
 void MainWindow::changeChapter(){
-    //changes the chapter
-    qDebug() << "Chapter index changed: " << cmbChapter->currentText();
+    qDebug() << "Chapter index changed:" << cmbChapter->currentText();
+
+    int chapterIdx = cmbChapter->currentIndex();
+    if(chapterIdx >= 0 && chapterIdx < chapterVerses.count()){
+        cmbVerse->blockSignals(true);
+        cmbVerse->clear();
+        int verseCount = chapterVerses[chapterIdx].toInt();
+        for(int i = 1; i <= verseCount; i++){
+            cmbVerse->addItem(QString::number(i));
+        }
+        cmbVerse->blockSignals(false);
+    }
+
     textEdit->moveCursor(QTextCursor::Start);
-    QString text = "ch_" + cmbChapter->currentText();
-    qDebug() << "Chapter text: " << text;
-    textEdit->scrollToAnchor(text);
+    QString anchor = "ch_" + cmbChapter->currentText();
+    textEdit->scrollToAnchor(anchor);
 }
 
 void MainWindow::changeVerse(){
@@ -1062,8 +1104,7 @@ void MainWindow::defaultBook(QString book){
     //FIXME: check platforms and include files on install
     //XXX QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
 
-    //FIXME: for development purposes only.
-    QString path = QCoreApplication::applicationDirPath()+("/../../../../..");
+    QString path = QCoreApplication::applicationDirPath()+("/../../../../../..");
     if(book == "wlc"){
         path.append("/library/bibles/tanach-xml/Genesis.xml");
     }
