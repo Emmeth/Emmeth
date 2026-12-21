@@ -15,6 +15,8 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QFontComboBox>
+#include <QCloseEvent>
+#include <QCloseEvent>
 
 /**
  * @brief
@@ -43,15 +45,26 @@ public:
      * @return bool
      */
     bool write();
-    /**
-     * @brief
-     *
-     * @param string
-     */
-    QString fileName; /**< TODO: describe */
-    QString saveFileName;
+
+    /** Loads an HTML (setHtml) or plain text (setPlainText) document. */
+    bool loadFile(const QString &path, QString *error = nullptr);
+    /** Saves to the current file or asks for a name. */
+    bool save();
+    /** Asks for a file name and saves. */
+    bool saveAs();
+    /** Asks the user to save unsaved changes; false if cancelled. */
+    bool maybeSave();
+
+    QString currentFile() const;
+    QTextEdit *editor() const;
+    /** Unzoomed document font that is written to saved HTML. */
+    QFont baseFont() const;
+
+signals:
+    void saved(const QString &path);
 
 protected:
+    void closeEvent(QCloseEvent *event) override;
     void textAlignCenter();
 private slots:
     void textBold();
@@ -63,7 +76,6 @@ private slots:
     void cut();
     void paste();
     void newFile();
-    void saveAs();
     bool saveFile();
     void undo();
     void redo();
@@ -124,7 +136,11 @@ private:
     void colorChanged(const QColor &c);
     void alignmentChanged(Qt::Alignment a);
     void setCurrentFileName(const QString &fileName);
-    bool maybeSave();
+    bool saveTo(const QString &path);
+    void updateZoomBaseline() {}
+
+    QString fileName;
+    QFont m_baseFont;
 };
 
 #endif // TXTEDITOR_H

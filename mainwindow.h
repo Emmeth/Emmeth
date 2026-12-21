@@ -14,6 +14,8 @@
 #include <QWidget>
 #include <QMdiSubWindow>
 
+class TextEditor;
+
 namespace Ui {
 class MainWindow;
 }
@@ -181,10 +183,10 @@ private:
     QString fileSaveName; /** The name of the file to be saved. */
     QMdiArea *mdiArea; /**< TODO: describe */
     QGridLayout *gridLayout; /**< TODO: describe */
-    QComboBox *cmbBook; /**< TODO: describe */
-    QComboBox *cmbChapter; /**< TODO: describe */
-    QComboBox *cmbVerse; /**< TODO: describe */
-    QTextEdit *textEdit; /**< TODO: describe */
+    QComboBox *cmbBook = nullptr; /**< TODO: describe */
+    QComboBox *cmbChapter = nullptr; /**< TODO: describe */
+    QComboBox *cmbVerse = nullptr; /**< TODO: describe */
+    QTextEdit *textEdit = nullptr; /**< Text view of the last opened bible window */
     QString book; /**< TODO: describe */
     QString library; /**< TODO: describe */
     QString libraryDirectory; /**< TODO: describe */
@@ -327,6 +329,14 @@ private:
     void changeVerse();
     void textScrolled();
     void showContextMenu(const QPoint &pt);
+
+    /** Editor of the active MDI window, or nullptr. */
+    TextEditor *activeTextEditor() const;
+    /** Text view of the active window (editor or bible view). */
+    QTextEdit *activeTextView() const;
+    TextEditor *createEditorWindow();
+    /** Opens an HTML or TXT document in a new (or the existing) editor window. */
+    TextEditor *openDocument(const QString &fileName);
 };
 
 #endif // MAINWINDOW_H

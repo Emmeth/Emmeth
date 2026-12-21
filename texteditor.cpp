@@ -12,6 +12,10 @@
 
 #include "texteditor.h"
 #include "pathmanager.h"
+#include "documentio.h"
+#include <QDir>
+#include <QShortcut>
+#include <QSignalBlocker>
 
 #include <QString>
 #include <QFile>
@@ -92,8 +96,8 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     */
 
     comboFont = new QFontComboBox();
-    connect(comboFont, &QFontComboBox::currentFontChanged,
-            this, [this](const QFont &f){ textFamily(f.family()); });
+    connect(comboFont, &QFontComboBox::textActivated,
+            this, [this](const QString &family){ textFamily(family); });
 
     comboSize = new QComboBox();
     comboSize->setObjectName("comboSize");
@@ -102,9 +106,12 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     const QList<int> standardSizes = QFontDatabase::standardSizes();
     for(int size : standardSizes)
         comboSize->addItem(QString::number(size));
-    comboSize->setCurrentIndex(standardSizes.indexOf(QApplication::font().pointSize()));
+    {
+        const QSignalBlocker blocker(comboSize);
+        comboSize->setCurrentIndex(standardSizes.indexOf(QApplication::font().pointSize()));
+    }
 
-    connect(comboSize, &QComboBox::currentTextChanged, this, &TextEditor::textSize);
+    connect(comboSize, &QComboBox::textActivated, this, &TextEditor::textSize);
 
     //Bold
     btnBold = new QPushButton();
@@ -112,7 +119,6 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     btnBold->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
     btnBold->setToolTip(tr("Bold"));
     btnBold->setCheckable(true);
-    btnBold->setShortcut(QKeySequence::Bold);
     btnBold->setStatusTip(tr("bold text"));
 
     //Italic
@@ -121,7 +127,6 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     btnItalic->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
     btnItalic->setToolTip(tr("Italic"));
     btnItalic->setCheckable(true);
-    btnItalic->setShortcut(QKeySequence::Italic);
 
     //Underline
     btnUnderline = new QPushButton();
@@ -129,7 +134,6 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     btnUnderline->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
     btnUnderline->setToolTip(tr("Underline"));
     btnUnderline->setCheckable(true);
-    btnUnderline->setShortcut(QKeySequence::Underline);
 
     //Strikethrough
     btnStrikethrough = new QPushButton();
@@ -229,35 +233,30 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     btnUndo->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/edit-undo.png"));
     btnUndo->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     btnUndo->setToolTip(tr("Undo"));
-    btnUndo->setShortcut(QKeySequence::Undo);
 
     //Button redo
     btnRedo = new QPushButton();
     btnRedo->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/edit-redo.png"));
     btnRedo->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     btnRedo->setToolTip(tr("Redo"));
-    btnRedo->setShortcut(QKeySequence::Redo);
 
     //Button copy
     btnCopy = new QPushButton();
     btnCopy->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/edit-copy.png"));
     btnCopy->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     btnCopy->setToolTip(tr("Copy"));
-    btnCopy->setShortcut(QKeySequence::Copy);
 
     //Button cut
     btnCut = new QPushButton();
     btnCut->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/edit-cut.png"));
     btnCut->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     btnCut->setToolTip(tr("Cut"));
-    btnCut->setShortcut(QKeySequence::Cut);
 
     //Button paste
     btnPaste = new QPushButton();
     btnPaste->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/edit-paste.png"));
     btnPaste->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     btnPaste->setToolTip(tr("Paste"));
-    btnPaste->setShortcut(QKeySequence::Paste);
 
     //Add first row
     hBoxLayoutActions->addWidget(btnNewFile);
@@ -361,40 +360,68 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
 
     vBoxLayout->addWidget(textEdit);
 
+    // Formatting shortcuts are local to this editor. Window wide button
+    // shortcuts would become ambiguous as soon as two editors are open;
+    // clipboard and undo keys are handled by QTextEdit itself.
+    auto addShortcut = [this](QKeySequence::StandardKey key, QPushButton *button){
+        auto *shortcut = new QShortcut(key, this);
+        shortcut->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(shortcut, &QShortcut::activated, button, &QPushButton::click);
+    };
+    addShortcut(QKeySequence::Bold, btnBold);
+    addShortcut(QKeySequence::Italic, btnItalic);
+    addShortcut(QKeySequence::Underline, btnUnderline);
+
+    m_baseFont = textEdit->font();
+
     textEdit->setFocus();
-    setWindowTitle(tr("untitled"));
+    setCurrentFileName(QString());
 }
 
 
 TextEditor::~TextEditor()
 {
-    //destructor
-
 }
+
+QTextEdit *TextEditor::editor() const
+{
+    return textEdit;
+}
+
+QString TextEditor::currentFile() const
+{
+    return fileName;
+}
+
+QFont TextEditor::baseFont() const
+{
+    return m_baseFont;
+}
+
 QString TextEditor::read(QString fileName)
 {
-    qDebug() << fileName;
     QString content;
-
-    QFile file(fileName);
-    if(!file.exists()){
-        qDebug() << "File not found";
-        return content;
-    }
-    if(!file.open(QIODevice::ReadOnly | QIODevice::Text))
-    {
-        qDebug() << "Error file open";
-        return content;
-    }
-    content = file.readAll();
-    file.close();
-    qDebug() << "content: " + content;
+    DocumentIO::readText(fileName, &content);
     return content;
 }
 
-bool TextEditor::write() {
-    //TODO: Put the save here.
-    return 0;
+bool TextEditor::loadFile(const QString &path, QString *error)
+{
+    QString message;
+    if(!DocumentIO::load(textEdit->document(), path, &message)){
+        if(error)
+            *error = message;
+        return false;
+    }
+    textEdit->setDocumentTitle(QFileInfo(path).fileName());
+    setCurrentFileName(path);
+    updateZoomBaseline();
+    return true;
+}
+
+bool TextEditor::write()
+{
+    return save();
 }
 
 void TextEditor::setCurrentFileName(const QString &fileName)
@@ -404,74 +431,102 @@ void TextEditor::setCurrentFileName(const QString &fileName)
 
     QString shownName;
     if (fileName.isEmpty())
-        shownName = "untitled.txt";
+        shownName = tr("untitled");
     else
         shownName = QFileInfo(fileName).fileName();
 
-    setWindowTitle(tr("%1[*] - %2").arg(shownName, QCoreApplication::applicationName()));
+    setWindowTitle(tr("%1[*]").arg(shownName));
+    setWindowFilePath(fileName);
     setWindowModified(false);
 }
 
 void TextEditor::openFile(){
+    if(!maybeSave())
+        return;
 
-    //TODO: make available for translation
-    QString fileName = QFileDialog::getOpenFileName(this,
-                                                    QObject::tr("Load file"),
-                                                    PathManager::lastDirectory(PathManager::Role::DocumentOpen),
-                                                    QObject::tr("Text Files (*.txt);;OpenDocument Files (*.odt);;Word Files (*.doc *.docx);;HTML Files(*.html *.htm)"));
+    QString name = QFileDialog::getOpenFileName(this,
+        tr("Load file"),
+        PathManager::lastDirectory(PathManager::Role::DocumentOpen),
+        tr("Documents (*.html *.htm *.txt);;HTML Files (*.html *.htm);;Text Files (*.txt)"));
 
-    if(!fileName.isEmpty()){
-        PathManager::rememberFile(PathManager::Role::DocumentOpen, fileName);
-        QFile file(fileName);
+    if(name.isEmpty())
+        return;     // cancelled: no path change
+    PathManager::rememberFile(PathManager::Role::DocumentOpen, name);
 
-        if(file.open(QFile::ReadOnly | QFile::Text)){
-            //read the file
-
-            QTextStream in(&file);
-            QString text = in.readAll();
-            file.close();
-
-            textEdit->setDocumentTitle(fileName);
-            textEdit->setPlainText(text);
-        }
+    QString error;
+    if(!loadFile(name, &error)){
+        QMessageBox::warning(this, tr("Error"),
+            tr("Cannot open file %1:\n%2").arg(QDir::toNativeSeparators(name), error));
     }
 }
 
 bool TextEditor::saveFile(){
-    if(saveFileName.isEmpty())
-        return false;
-
-    QSaveFile file(saveFileName);
-    if(!file.open(QFile::WriteOnly | QFile::Text)){
-        QMessageBox::warning(this, tr("Error"),
-            tr("Cannot write file %1:\n%2").arg(saveFileName, file.errorString()));
-        return false;
-    }
-
-    QTextStream out(&file);
-    if(saveFileName.endsWith(".html", Qt::CaseInsensitive)
-       || saveFileName.endsWith(".htm", Qt::CaseInsensitive)){
-        out << textEdit->toHtml();
-    } else {
-        out << textEdit->toPlainText();
-    }
-    return file.commit();
+    return save();
 }
 
-void TextEditor::saveAs(){
+bool TextEditor::save()
+{
+    if(fileName.isEmpty() || DocumentIO::isProtectedPath(fileName))
+        return saveAs();
+    return saveTo(fileName);
+}
+
+bool TextEditor::saveTo(const QString &path)
+{
+    if(DocumentIO::isProtectedPath(path)){
+        QMessageBox::warning(this, tr("Protected Resource"),
+            tr("%1 belongs to a library resource and cannot be overwritten.\n"
+               "Please choose a different location.").arg(QDir::toNativeSeparators(path)));
+        return false;
+    }
+
+    if(DocumentIO::formatForPath(path) == DocumentIO::Format::PlainText
+       && DocumentIO::hasRichFormatting(textEdit->document())){
+        const auto answer = QMessageBox::question(this, tr("Format Loss"),
+            tr("Saving as plain text will lose the formatting.\n"
+               "Do you want to save as HTML instead?"),
+            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+        if(answer == QMessageBox::Cancel)
+            return false;
+        if(answer == QMessageBox::Yes)
+            return saveAs();
+    }
+
+    QString error;
+    if(!DocumentIO::save(textEdit->document(), path, &error, &m_baseFont)){
+        QMessageBox::warning(this, tr("Error"),
+            tr("Cannot write file %1:\n%2").arg(QDir::toNativeSeparators(path), error));
+        return false;
+    }
+    setCurrentFileName(path);
+    emit saved(path);
+    return true;
+}
+
+bool TextEditor::saveAs(){
+    QString start = fileName;
+    if(start.isEmpty() || DocumentIO::isProtectedPath(start))
+        start = PathManager::suggestedSavePath(PathManager::Role::DocumentSave,
+                                               fileName.isEmpty() ? tr("untitled.html")
+                                                                  : QFileInfo(fileName).completeBaseName() + ".html");
+
+    QString selectedFilter;
     QString name = QFileDialog::getSaveFileName(this,
         tr("Save file as"),
-        saveFileName.isEmpty()
-            ? PathManager::lastDirectory(PathManager::Role::DocumentSave)
-            : saveFileName,
-        tr("HTML Files (*.html *.htm);;Text Files (*.txt);;All Files (*)"));
+        start,
+        tr("HTML Files (*.html *.htm);;Text Files (*.txt)"),
+        &selectedFilter);
 
-    if(!name.isEmpty()){
-        PathManager::rememberFile(PathManager::Role::DocumentSave, name);
-        saveFileName = name;
-        saveFile();
-        setCurrentFileName(name);
-    }
+    if(name.isEmpty())
+        return false;   // cancelled: no path change
+
+    if(DocumentIO::formatForPath(name) == DocumentIO::Format::Unsupported)
+        name += selectedFilter.startsWith("Text") ? ".txt" : ".html";
+
+    if(!saveTo(name))
+        return false;
+    PathManager::rememberFile(PathManager::Role::DocumentSave, name);
+    return true;
 }
 
 void TextEditor::newFile(){
@@ -488,14 +543,23 @@ bool TextEditor::maybeSave()
 
     const QMessageBox::StandardButton ret =
         QMessageBox::warning(this, QCoreApplication::applicationName(),
-                             tr("The document has been modified.\n"
-                                "Do you want to save your changes?"),
+                             tr("The document \"%1\" has been modified.\n"
+                                "Do you want to save your changes?")
+                                 .arg(fileName.isEmpty() ? tr("untitled") : QFileInfo(fileName).fileName()),
                              QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
     if (ret == QMessageBox::Save)
-        return saveFile();
+        return save();
     else if (ret == QMessageBox::Cancel)
         return false;
     return true;
+}
+
+void TextEditor::closeEvent(QCloseEvent *event)
+{
+    if(maybeSave())
+        event->accept();
+    else
+        event->ignore();
 }
 
 
@@ -674,6 +738,11 @@ void TextEditor::mergeFormatOnWordOrSelection(const QTextCharFormat & format){
 
 void TextEditor::fontChanged(const QFont &f)
 {
+    // Only reflect the format in the controls. Without blocking, the
+    // combo box signals would apply the font to the text again and
+    // modify the document on every cursor movement.
+    const QSignalBlocker blockFont(comboFont);
+    const QSignalBlocker blockSize(comboSize);
     comboFont->setCurrentIndex(comboFont->findText(QFontInfo(f).family()));
     comboSize->setCurrentIndex(comboSize->findText(QString::number(f.pointSize())));
     btnBold->setChecked(f.bold());

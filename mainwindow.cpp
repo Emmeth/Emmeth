@@ -61,6 +61,7 @@
 #include <QTextEdit>
 #include "thememanager.h"
 #include "pathmanager.h"
+#include "documentio.h"
 
 /**
  * @desc construtor
@@ -108,6 +109,17 @@ MainWindow::MainWindow(QWidget *parent) :
         connect(tm, &ThemeManager::themeChanged, updateChecked);
     }
 
+    // Edit actions always act on the active MDI window.
+    connect(ui->actionCut, &QAction::triggered, this, &MainWindow::cut);
+    connect(ui->actionCopy, &QAction::triggered, this, &MainWindow::copy);
+    connect(ui->actionPaste, &QAction::triggered, this, &MainWindow::paste);
+    connect(ui->actionUndo, &QAction::triggered, this, [this]{
+        if(QTextEdit *view = activeTextView()) view->undo();
+    });
+    connect(ui->actionRedo, &QAction::triggered, this, [this]{
+        if(QTextEdit *view = activeTextView()) view->redo();
+    });
+
     QSettings settings;
     restoreGeometry(settings.value("window/geometry").toByteArray());
     restoreState(settings.value("window/state").toByteArray());
@@ -127,7 +139,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::on_actionSave_triggered()
 {
-    save(fileSaveName);
+    save(QString());
 }
 
 void MainWindow::on_actionSave_As_triggered()
@@ -216,89 +228,87 @@ QStringList MainWindow::openFilesDialog(){
 
 bool MainWindow::save(QString fileName)
 {
-    if(fileName.isEmpty()){
-        return saveAs();
-    }
-
-    if(!textEdit){
-        QMessageBox::warning(this, tr("Error"), tr("No document is open."));
+    Q_UNUSED(fileName);
+    TextEditor *editor = activeTextEditor();
+    if(!editor){
+        statusBar()->showMessage(tr("The active window is not an editable document."), 3000);
         return false;
     }
-
-    if(fileName.contains("/library/bibles/") || fileName.endsWith(".xml", Qt::CaseInsensitive)){
-        QMessageBox::warning(this, tr("Error"),
-            tr("Cannot overwrite Bible resources.\nUse Save As to save to a different location."));
+    if(!editor->save())
         return false;
-    }
-
-    if(fileName.endsWith(".txt", Qt::CaseInsensitive) && !textEdit->toPlainText().isEmpty()){
-        if(textEdit->toHtml().contains("<b>") || textEdit->toHtml().contains("<i>")
-           || textEdit->toHtml().contains("<u>") || textEdit->toHtml().contains("font-")){
-            auto answer = QMessageBox::question(this, tr("Format Loss"),
-                tr("Saving as plain text will lose formatting.\nSave as HTML instead?"),
-                QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
-            if(answer == QMessageBox::Yes)
-                return saveAs();
-            if(answer == QMessageBox::Cancel)
-                return false;
-        }
-    }
-
-    QSaveFile file(fileName);
-    if(!file.open(QIODevice::WriteOnly | QIODevice::Text)){
-        QMessageBox::warning(this, tr("Error"),
-            tr("Cannot write file %1:\n%2").arg(fileName, file.errorString()));
-        return false;
-    }
-
-    QTextStream out(&file);
-    out.setEncoding(QStringConverter::Utf8);
-
-    if(fileName.endsWith(".html", Qt::CaseInsensitive)
-       || fileName.endsWith(".htm", Qt::CaseInsensitive)){
-        out << textEdit->toHtml();
-    } else {
-        out << textEdit->toPlainText();
-    }
-
-    if(!file.commit()){
-        QMessageBox::warning(this, tr("Error"),
-            tr("Cannot write file %1:\n%2").arg(fileName, file.errorString()));
-        return false;
-    }
-
-    fileSaveName = fileName;
-    textEdit->document()->setModified(false);
     statusBar()->showMessage(tr("File saved"), 3000);
     return true;
 }
 
 /**
- * @desc Save a file under a name.
- * creates a dialog.
+ * @desc Save the active document under a new name.
  *
  * @brief MainWindow::saveAs
  * @return
  */
 
 bool MainWindow::saveAs() {
-    QString name = QFileDialog::getSaveFileName(this,
-        tr("Save as"),
-        fileSaveName.isEmpty()
-            ? PathManager::lastDirectory(PathManager::Role::DocumentSave)
-            : fileSaveName,
-        tr("HTML Files (*.htm *.html);;TXT files (*.txt);;All Files (*)"));
-
-    if(name.isEmpty())
+    TextEditor *editor = activeTextEditor();
+    if(!editor){
+        statusBar()->showMessage(tr("The active window is not an editable document."), 3000);
         return false;
-    PathManager::rememberFile(PathManager::Role::DocumentSave, name);
+    }
+    if(!editor->saveAs())
+        return false;
+    statusBar()->showMessage(tr("File saved"), 3000);
+    return true;
+}
 
-    if(!(name.endsWith(".txt", Qt::CaseInsensitive)
-         || name.endsWith(".htm", Qt::CaseInsensitive)
-         || name.endsWith(".html", Qt::CaseInsensitive)))
-        name += ".html";
+TextEditor *MainWindow::activeTextEditor() const
+{
+    QMdiSubWindow *window = mdiArea ? mdiArea->currentSubWindow() : nullptr;
+    return window ? qobject_cast<TextEditor *>(window->widget()) : nullptr;
+}
 
-    return save(name);
+QTextEdit *MainWindow::activeTextView() const
+{
+    if(TextEditor *editor = activeTextEditor())
+        return editor->editor();
+    return textEdit;
+}
+
+TextEditor *MainWindow::createEditorWindow()
+{
+    auto *editor = new TextEditor;
+    auto *window = mdiArea->addSubWindow(editor);
+    window->setWindowIcon(QIcon(":/faenza/mimetypes/24/assets/icons/faenza/mimetypes/24/application-text.png"));
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    window->setMinimumSize(300, 300);
+    window->show();
+    return editor;
+}
+
+TextEditor *MainWindow::openDocument(const QString &fileName)
+{
+    const QString absolute = QFileInfo(fileName).absoluteFilePath();
+
+    // Activate an already open window instead of loading twice.
+    const QList<QMdiSubWindow *> windows = mdiArea->subWindowList();
+    for(QMdiSubWindow *window : windows){
+        auto *editor = qobject_cast<TextEditor *>(window->widget());
+        if(editor && !editor->currentFile().isEmpty()
+           && QFileInfo(editor->currentFile()) == QFileInfo(absolute)){
+            mdiArea->setActiveSubWindow(window);
+            return editor;
+        }
+    }
+
+    TextEditor *editor = createEditorWindow();
+    QString error;
+    if(!editor->loadFile(absolute, &error)){
+        if(auto *window = qobject_cast<QMdiSubWindow *>(editor->parentWidget()))
+            window->close();
+        QMessageBox::warning(this, tr("Error"),
+            tr("Cannot open file %1:\n%2").arg(QDir::toNativeSeparators(absolute), error));
+        return nullptr;
+    }
+    statusBar()->showMessage(tr("Opened %1").arg(QFileInfo(absolute).fileName()), 3000);
+    return editor;
 }
 /**
  * @desc opens the about window
@@ -338,7 +348,7 @@ void MainWindow::loadFile(QString fileName, bool newFile)
     //get File ending info
     QFileInfo fi(fileName);
     QString base = fi.completeBaseName();       //file name without memory address
-    QString ending = fi.completeSuffix();       //only ending of the file name
+    QString ending = fi.suffix().toLower();     //only the last suffix, e.g. "html"
     //qDebug() << fi(fileName);
     qDebug() << "base: " + base;
     qDebug() << "ending: " + ending;
@@ -410,23 +420,9 @@ void MainWindow::loadFile(QString fileName, bool newFile)
 
     }
 
-    if(ending == "txt"){
-        //read a txt file
-
-        qDebug() << "reading txt file";
-        createMdiArea(fileName);
-
-        //uses texteditor object
-        //TODO: change the textedit
-        //XXX texteditor text;
-        //XXX QString content;
-        //XXX content = text.read(fileName);
-        //FIXME
-        //TextEditor *textEditor =;
-    }
-
-    if((ending == "html")||(ending == "html")){
-
+    // HTML is rendered with setHtml(), plain text with setPlainText().
+    if(DocumentIO::isEditableDocument(fileName)){
+        openDocument(fileName);
     }
 }
 
@@ -464,19 +460,11 @@ void MainWindow::on_actionQuit_triggered()
  */
 
 void MainWindow::closeEvent(QCloseEvent *event){
-    if(textEdit && textEdit->document()->isModified()){
-        auto answer = QMessageBox::question(this, tr("Unsaved Changes"),
-            tr("The document has been modified.\nDo you want to save your changes?"),
-            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-        if(answer == QMessageBox::Save){
-            if(!save(fileSaveName)){
-                event->ignore();
-                return;
-            }
-        } else if(answer == QMessageBox::Cancel){
-            event->ignore();
-            return;
-        }
+    // Every editor asks for its own unsaved changes (TextEditor::closeEvent).
+    mdiArea->closeAllSubWindows();
+    if(!mdiArea->subWindowList().isEmpty()){
+        event->ignore();
+        return;
     }
     QSettings settings;
     settings.setValue("window/geometry", saveGeometry());
@@ -620,10 +608,6 @@ void MainWindow::createMdiArea(QString content){
     //XXX subWindow->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     
     
-    connect(ui->actionCut, &QAction::triggered, this, &MainWindow::cut);
-    connect(ui->actionCopy, &QAction::triggered, this, &MainWindow::copy);
-    connect(ui->actionPaste, &QAction::triggered, this, &MainWindow::paste);
-
     //XXX subWindow->show();
 
 }
@@ -697,29 +681,8 @@ void MainWindow::on_actionNew_triggered()
  */
 
 void MainWindow::fileNew() {
-    //creates a new file in an mdiArea.
-    //create new mdiSubWindow
-    //Widget als central widget
-    widget = new QWidget();
-
-    //create mdiSubWindow
-    mdiSubWindow = new QMdiSubWindow(mdiArea);
-
-    mdiSubWindow->setWindowIcon(QIcon(":/faenza/mimetypes/24/assets/icons/faenza/mimetypes/24/application-text.png"));
-
-    //add textedit
-    TextEditor* textEdit = new TextEditor(this);
-
-    //add to the mdisubwindow
-    mdiSubWindow->setWidget(textEdit);
-
-    //subwindow attributes
-    mdiSubWindow->setWindowState(Qt::WindowNoState);
-    mdiSubWindow->setAttribute(Qt::WA_DeleteOnClose);
-    mdiSubWindow->setMinimumSize(300,300);
-
-    mdiArea->addSubWindow(mdiSubWindow);
-    mdiSubWindow->show();
+    TextEditor *editor = createEditorWindow();
+    editor->editor()->setFocus();
 }
 
 /**
@@ -1211,15 +1174,15 @@ void MainWindow::on_action_New_triggered()
 }
 
 void MainWindow::cut(){
-    if(textEdit) textEdit->cut();
+    if(QTextEdit *view = activeTextView()) view->cut();
 }
 
 void MainWindow::copy(){
-    if(textEdit) textEdit->copy();
+    if(QTextEdit *view = activeTextView()) view->copy();
 }
 
 void MainWindow::paste(){
-    if(textEdit) textEdit->paste();
+    if(QTextEdit *view = activeTextView()) view->paste();
 }
 
 void MainWindow::showContextMenu(const QPoint &pt){

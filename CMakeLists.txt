@@ -71,6 +71,8 @@ set(EMMETH_SOURCES
     thememanager.h
     pathmanager.cpp
     pathmanager.h
+    documentio.cpp
+    documentio.h
 )
 
 # --- UI Forms ---
