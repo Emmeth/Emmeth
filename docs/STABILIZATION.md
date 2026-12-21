@@ -1,6 +1,7 @@
 # Emmeth – Functional Stabilization (Phase 1.1 and 1.2)
 
-Phase 1.1 is documented in sections 1–4, Phase 1.2 in sections 5–14.
+Phase 1.1 is documented in sections 1–4, Phase 1.2 in sections 5–15
+(section 15: completion of the bible window).
 
 # Phase 1.1: Functional Stabilization
 
@@ -355,6 +356,7 @@ commit e761d3f). Qt 6.10.1, CMake, Ninja, Apple Clang 17, macOS ARM64.
 | AP 6 IconManager | palette-tinted Lucide SVG icons | `feat: add IconManager …` |
 | AP 7 Zoom | independent zoom per bible/document window | `feat: add independent zoom …` |
 | AP 8 Tests | Qt Test + CTest, 11 suites, 119 test functions | `test: integrate Qt Test and CTest …` |
+| Bible window (section 15) | local toolbar, in-place resource switch, SBLGNT default; 12 suites, 134 functions | `feat: give every bible window …` |
 
 ## 6. AP 1 – HTML Editor
 
@@ -572,14 +574,15 @@ fails instead of passing silently.
 
 | Suite | Functions | Covers |
 |---|---:|---|
-| XMLReaderTest | 25 | legacy loader, format detection, books, rendering, escaping, errors |
+| XMLReaderTest | 26 | legacy loader, format detection, books, rendering, escaping, errors, OSIS ids |
+| BibleWindowTest | 13 | local toolbar, resource switch (Hebrew/Greek/modern), passage and zoom kept, errors, MDI isolation |
 | NavigationTest | 9 | BibleWindow navigation, anchors, scrolling, independent windows, last passage |
 | DocumentSaveTest | 11 | UTF-8/atomic saving, protected resources, failed writes, editor save |
 | HtmlRoundtripTest | 10 | setHtml/setPlainText, formatting, RTL/LTR, BOM/charset, Unicode |
 | PathManagerTest | 10 | locations, roles, cancelled dialogs, fallbacks, library root |
 | ThemeManagerTest | 11 | Light/Dark/System, System→Light regression, OS changes, persistence |
 | ZoomTest | 9 | range/steps, two bible windows (150 % / 75 %), wheel, saved HTML, MDI actions |
-| DefaultBibleSettingsTest | 12 | registry ids/metadata, candidates, persistence, missing resources, toolbar |
+| DefaultBibleSettingsTest | 13 | registry ids/metadata, candidates, persistence, missing resources, SBLGNT default, toolbar |
 | IconManagerTest | 8 | icons, stroke, license, tinting, theme refresh, HiDPI |
 | TextEditorTest | 7 | cursor movement regression, local shortcuts, loading |
 | SettingsTest | 7 | QSettings persistence (now isolated) |
@@ -593,9 +596,9 @@ cmake --build build/qt6-debug --parallel 4
 ctest --test-dir build/qt6-debug --output-on-failure --no-tests=error
 ```
 
-Result: build without errors or warnings; **11/11 tests passed (119 test
-functions)**. Smoke test: the application starts (offscreen) without
-warnings or crashes.
+Result: build without errors or warnings; **12/12 tests passed (134 test
+functions)** (after section 15; 11/11 with 119 functions before). Smoke
+test: the application starts (offscreen) without warnings or crashes.
 
 ## 14. Remaining Limitations
 
@@ -607,6 +610,11 @@ warnings or crashes.
   explicit `lang` attribute is recommended for own files.
 - The registry probes files at startup (≈ 90 ms for the current library);
   a metadata cache will be part of the library engine.
+- Resource switching maps passages by number (OSIS book, chapter number,
+  verse number) without versification tables: where Hebrew and English
+  numbering differ (e.g. Malachi 4 / 3:19–24, psalm superscriptions,
+  Joel, Numbers 16/17) the same numbers can denote different text or the
+  passage falls back to the chapter/book start.
 - Zoom scales point-based font sizes; pixel-based sizes, images and
   margins given in pixels are not scaled.
 - Theme override on Windows 10 and some Linux desktops uses the Fusion
@@ -616,3 +624,81 @@ warnings or crashes.
 - PDF opening shows a "not supported in this build" notice; printing is
   still a stub (unchanged from Phase 1.1).
 - Not included by design: SQLCipher, DRM, OPDS, full library engine.
+
+## 15. Completion of the Bible Window
+
+`BibleWindow` is the bible reader widget of every bible MDI window
+(also called *BibleReaderWidget* in the task description).
+
+### Local toolbar
+Each instance creates its own `QToolBar` (object name `bibleToolBar`),
+independent of the main window and of the way the window was opened
+(toolbar button, Library menu, chooser, file dialog, startup):
+
+| Item | Object name |
+|---|---|
+| Bible / resource selection | `resourceCombo` |
+| Book, chapter, verse | `bookCombo`, `chapterCombo`, `verseCombo` |
+| Previous / next chapter (crosses book boundaries) | `actionPreviousChapter`, `actionNextChapter` |
+| Zoom Out, zoom in percent, Zoom In, Reset Zoom | `actionBibleZoomOut`, `zoomPercentLabel`, `actionBibleZoomIn`, `actionBibleZoomReset` |
+| Search in the current book | `searchCombo` |
+
+The zoom items control the window's own `ZoomController`; limits disable
+the buttons. Keyboard shortcuts stay with the main window actions (they
+act on the active window) to avoid ambiguous shortcuts. The toolbar keeps
+left-to-right layout for Hebrew texts; the text view switches direction.
+An inline message line (`bibleMessage`) shows notices and errors without
+modal dialogs.
+
+### Resource switch
+- The resource selection lists all registered, supported bibles and is
+  refreshed on `ResourceRegistry::resourcesChanged`.
+- `setResource()` replaces the content of the **same** window; no MDI
+  window is created and other windows are not touched.
+- The target resource is read and the target book rendered **before**
+  anything in the window changes. Missing files, unknown ids, files
+  without books and unsupported formats leave resource, passage, text,
+  title and zoom unchanged and show an error line; the selection returns
+  to the current resource.
+- Passage: book by canonical OSIS id (`xmlReader::osisIdForBook()` maps
+  Tanach.us file names such as `Samuel_1.xml` → `1Sam` and SBLGNT ids such
+  as `Lu` → `Luke`), chapter by its number, verse by its number.
+  Result (`lastReferenceMatch()`): *Exact*; *Chapter* (verse missing →
+  verse 1); *Book* (chapter missing → chapter 1); *Fallback* (book missing,
+  e.g. Genesis in an NT-only resource → first book). Every non-exact case
+  is reported in the message line.
+- Book, chapter and verse lists, window title (also the MDI title),
+  language font (SBL Hebrew/Greek if installed) and text direction follow
+  the new resource; the zoom factor of the window is kept.
+- The view is positioned explicitly after a switch and starts a new book
+  at the top (`setHtml()` keeps the previous scroll offset – found while
+  checking the real library).
+
+Checked with the local library: KJV Psalm 23:1 → WLC (exact), → SBLGNT
+(fallback Matthew 1:1); SBLGNT Luke 2:14 → KJV → `bible:sblgnt` (exact);
+KJV Malachi 4:5 → WLC (Malachi has 3 chapters in Hebrew numbering →
+Malachi 1:1 with notice). Switching takes 120–660 ms (`wlc.xml` is the
+largest file).
+
+### SBLGNT as initial Greek NT
+`DefaultBibleSettings::builtInDefault(GreekNT)` is `sblgnt:sblgnt`. It
+applies while the user has not stored a choice; an explicit choice,
+including *not configured*, is stored and wins. Without SBLGNT in the
+library the role counts as *not configured*, not *missing*.
+
+### Additional fix
+Tanach.us words contain note markers (`<w>…<x>c</x><x>p</x></w>`); they
+were rendered as Latin letters/digits inside the Hebrew text. They are
+skipped now (the notes are not displayed).
+
+### Tests
+`BibleWindowTest` (13 functions): toolbar and zoom buttons in every
+window (direct, `openBible`, `openBibleFile`); resource list and live
+updates; Hebrew ↔ modern ↔ Greek switches with exact, chapter, book and
+fallback matches; zoom kept; local zoom buttons and limits; chapter
+stepping; unknown id, vanished file, broken file and unsupported format;
+switch inside the MDI area without new windows and without changes to
+other windows. `XMLReaderTest` checks OSIS ids and the note markers,
+`DefaultBibleSettingsTest` the SBLGNT default.
+
+Not included by design: full library engine, versification engine.
