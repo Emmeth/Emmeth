@@ -291,7 +291,8 @@ void SettingsDialog::populateBibleCombos()
 
         // Keep a pending (unsaved) selection across refreshes.
         const QString selected = combo->count() > 0 ? combo->currentData().toString()
-                                                    : DefaultBibleSettings::resourceId(role);
+                                                    : DefaultBibleSettings::effectiveResourceId(
+                                                          role, *ResourceRegistry::instance());
 
         const QSignalBlocker blocker(combo);
         combo->clear();
@@ -339,8 +340,13 @@ void SettingsDialog::addLocalBible()
 void SettingsDialog::saveBibleSettings()
 {
     for(auto it = m_bibleCombos.cbegin(); it != m_bibleCombos.cend(); ++it){
-        DefaultBibleSettings::setResourceId(static_cast<DefaultBibleSettings::Role>(it.key()),
-                                            it.value()->currentData().toString());
+        const auto role = static_cast<DefaultBibleSettings::Role>(it.key());
+        const QString id = it.value()->currentData().toString();
+        // Keep an untouched built-in default implicit (e.g. SBLGNT not yet installed).
+        if(!DefaultBibleSettings::isExplicit(role)
+           && id == DefaultBibleSettings::effectiveResourceId(role, *ResourceRegistry::instance()))
+            continue;
+        DefaultBibleSettings::setResourceId(role, id);
     }
     if(m_openOnStartup)
         DefaultBibleSettings::setOpenOnStartup(m_openOnStartup->isChecked());

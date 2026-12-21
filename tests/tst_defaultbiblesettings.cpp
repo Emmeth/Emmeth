@@ -149,6 +149,36 @@ private slots:
         QCOMPARE(keys.size(), 6);
     }
 
+    void sblgntIsInitialGreekNewTestament()
+    {
+        ResourceRegistry registry;
+        registry.scanDirectory(bibles());
+
+        QVERIFY(!DefaultBibleSettings::isExplicit(Role::GreekNT));
+        QCOMPARE(DefaultBibleSettings::builtInDefault(Role::GreekNT), QString("sblgnt:sblgnt"));
+        QCOMPARE(DefaultBibleSettings::resourceId(Role::GreekNT), QString("sblgnt:sblgnt"));
+        auto resolution = DefaultBibleSettings::resolve(Role::GreekNT, registry);
+        QCOMPARE(resolution.status, Status::Ok);
+        QCOMPARE(resolution.resource.id, QString("sblgnt:sblgnt"));
+        for(Role role : DefaultBibleSettings::roles())
+            if(role != Role::GreekNT)
+                QVERIFY(DefaultBibleSettings::resourceId(role).isEmpty());
+
+        // Without SBLGNT in the library the role is simply not configured (not "missing")
+        ResourceRegistry empty;
+        QCOMPARE(DefaultBibleSettings::resolve(Role::GreekNT, empty).status, Status::NotConfigured);
+        QVERIFY(DefaultBibleSettings::effectiveResourceId(Role::GreekNT, empty).isEmpty());
+
+        // An explicit choice, also "none", overrides the built-in default
+        DefaultBibleSettings::setResourceId(Role::GreekNT, QString());
+        QVERIFY(DefaultBibleSettings::isExplicit(Role::GreekNT));
+        QCOMPARE(DefaultBibleSettings::resolve(Role::GreekNT, registry).status, Status::NotConfigured);
+        DefaultBibleSettings::setResourceId(Role::GreekNT, "bible:engt");
+        QCOMPARE(DefaultBibleSettings::resolve(Role::GreekNT, registry).resource.id, QString("bible:engt"));
+        QSettings().remove(DefaultBibleSettings::settingsKey(Role::GreekNT));
+        QCOMPARE(DefaultBibleSettings::resourceId(Role::GreekNT), QString("sblgnt:sblgnt"));
+    }
+
     void resolutionStatus()
     {
         ResourceRegistry registry;

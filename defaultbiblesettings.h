@@ -54,7 +54,20 @@ public:
     static QString roleLabel(Role role);
     static QString settingsKey(Role role);
 
+    /**
+     * Configured resource id. Without an explicit choice the built-in
+     * default is returned (SBLGNT for the Greek New Testament).
+     */
     static QString resourceId(Role role);
+    /** Built-in default of a role ("sblgnt:sblgnt" for GreekNT, else empty). */
+    static QString builtInDefault(Role role);
+    /** true if the user stored a choice (also "not configured"). */
+    static bool isExplicit(Role role);
+    /**
+     * Id shown as current selection: an unavailable built-in default
+     * counts as not configured.
+     */
+    static QString effectiveResourceId(Role role, const ResourceRegistry &registry);
     /** An empty id clears the role. */
     static void setResourceId(Role role, const QString &id);
 

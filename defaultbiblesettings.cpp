@@ -46,18 +46,37 @@ QString DefaultBibleSettings::settingsKey(Role role)
     return QStringLiteral("bibles/default/") + roleKey(role);
 }
 
+QString DefaultBibleSettings::builtInDefault(Role role)
+{
+    // SBLGNT is the initial Greek New Testament.
+    return role == GreekNT ? QStringLiteral("sblgnt:sblgnt") : QString();
+}
+
+bool DefaultBibleSettings::isExplicit(Role role)
+{
+    return QSettings().contains(settingsKey(role));
+}
+
 QString DefaultBibleSettings::resourceId(Role role)
 {
-    return QSettings().value(settingsKey(role)).toString();
+    QSettings settings;
+    if(settings.contains(settingsKey(role)))
+        return settings.value(settingsKey(role)).toString();
+    return builtInDefault(role);
+}
+
+QString DefaultBibleSettings::effectiveResourceId(Role role, const ResourceRegistry &registry)
+{
+    const QString id = resourceId(role);
+    if(!isExplicit(role) && !registry.resource(id).isValid())
+        return QString();
+    return id;
 }
 
 void DefaultBibleSettings::setResourceId(Role role, const QString &id)
 {
-    QSettings settings;
-    if(id.isEmpty())
-        settings.remove(settingsKey(role));
-    else
-        settings.setValue(settingsKey(role), id);
+    // An empty id is stored, too: "not configured" overrides the built-in default.
+    QSettings().setValue(settingsKey(role), id);
 }
 
 bool DefaultBibleSettings::matches(Role role, const BibleResource &resource)
@@ -88,7 +107,7 @@ QList<BibleResource> DefaultBibleSettings::candidates(Role role, const QList<Bib
 DefaultBibleSettings::Resolution DefaultBibleSettings::resolve(Role role, const ResourceRegistry &registry)
 {
     Resolution resolution;
-    resolution.resourceId = resourceId(role);
+    resolution.resourceId = effectiveResourceId(role, registry);
     if(resolution.resourceId.isEmpty())
         return resolution;
 
