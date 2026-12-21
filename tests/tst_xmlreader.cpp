@@ -178,6 +178,10 @@ private slots:
         // Morpheme separators removed, no space after maqaf
         QVERIFY(book.html.contains(QString::fromUtf8("אבג ")));
         QVERIFY(book.html.contains(QString::fromUtf8("דה־וז")));
+        // Tanach.us note markers (<x>) inside words are not text
+        QVERIFY(book.html.contains(QString::fromUtf8("חט ")));
+        QVERIFY(!book.html.contains(QString::fromUtf8("חטc")));
+        QVERIFY(!book.html.contains(QString::fromUtf8("חט1")));
     }
 
     void sblgntBooksAndRendering()

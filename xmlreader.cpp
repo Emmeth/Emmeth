@@ -693,7 +693,23 @@ RenderedBook xmlReader::renderTanachBook(const QString &fileName)
             maxVerse = qMax(maxVerse, verse.toInt());
             html += verseAnchor(chapterIndex, verse);
         } else if(name == QLatin1String("w")){
-            QString word = xml.readElementText(QXmlStreamReader::IncludeChildElements);
+            // Character data of the word; <x> children are note markers
+            // ("c", "p", "1", ...) of the Tanach.us edition, not text.
+            QString word;
+            int depth = 1;
+            while(depth > 0 && !xml.atEnd() && !xml.hasError()){
+                const auto token = xml.readNext();
+                if(token == QXmlStreamReader::StartElement){
+                    if(xml.name() == QLatin1String("x"))
+                        xml.skipCurrentElement();
+                    else
+                        ++depth;
+                } else if(token == QXmlStreamReader::EndElement){
+                    --depth;
+                } else if(token == QXmlStreamReader::Characters){
+                    word += xml.text();
+                }
+            }
             word.remove(QLatin1Char('/'));   // morpheme separators
             html += word.toHtmlEscaped();
             if(!word.endsWith(kMaqaf))

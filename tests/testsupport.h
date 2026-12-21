@@ -115,7 +115,7 @@ inline QByteArray tanachBook(const QByteArray &bookName)
            "  <c n=\"1\">\n"
            "   <v n=\"1\"><w>" + QString::fromUtf8("אב/ג").toUtf8() + "</w><w>"
            + QString::fromUtf8("דה־").toUtf8() + "</w><w>" + QString::fromUtf8("וז").toUtf8() + "</w></v>\n"
-           "   <v n=\"2\"><w>" + QString::fromUtf8("חט").toUtf8() + "</w><pe/></v>\n"
+           "   <v n=\"2\"><w>" + QString::fromUtf8("חט").toUtf8() + "<x>c</x><x>1</x></w><pe/></v>\n"
            "  </c>\n"
            "  <c n=\"2\">\n"
            "   <v n=\"1\"><w>" + QString::fromUtf8("יכ").toUtf8() + "</w><samekh/></v>\n"
