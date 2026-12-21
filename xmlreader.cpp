@@ -67,37 +67,23 @@ QString xmlReader::load(QString fileName){
         //XXX jsonParse->load(":/assets/xmlschemas/assets/xmlschemas/tanach-xml.json");
 
         QString result;
-        QTextDocument *document = new QTextDocument;
-        //TODO: make this a rtf document, formatted
-        //while(xml.readNextStartElement()){
+        QString chapterColor  = "#68C3A3";
+        QString verseColor    = "#66CC99";
+        QString parashahColor = "#6C7A89";
+        int currentChapter = 0;
+
         xml.readNext();
-        while(!xml.atEnd() ){ //&& !xml.hasError()){
-            //qDebug() << xml.name();
+        while(!xml.atEnd()){
             xml.readNextStartElement();
             if(xml.isStartElement()){
-                // if(xml.name() == "book"){ //look for the beginning of the document
-                //qDebug() << xml.name();
-                //result += xml.text().toString();
-                //}
 
-                if(xml.name()== "w"){ //read without new line
+                if(xml.name()== "w"){
                     QString w = xml.readElementText(QXmlStreamReader::SkipChildElements);
-                    //remove slashes from the text
                     result += w.remove("/");
-                    //remove space after Linae Mappekh
                     if(!w.endsWith("־")){
                         result += " ";
                     }
                 }
-                //}
-
-                //TODO: declare color in user theme file and load it
-                QString chapterColor  = "#68C3A3";
-                QString verseColor    = "#66CC99";
-                QString parashahColor = "#6C7A89";
-                int currentBook = 0;
-                int currentChapter = 0;
-                int currentVerse = 0;
 
                 //for tanach xml
                 if(xml.name() == "c"){ //if chapter found, display it
