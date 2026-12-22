@@ -10,6 +10,7 @@
 #ifndef PRINTSETTINGS_H
 #define PRINTSETTINGS_H
 
+#include <QColor>
 #include <QMarginsF>
 #include <QPageLayout>
 #include <QPageSize>
@@ -20,6 +21,8 @@ struct PrintSettings
 {
     enum class GutterPosition { Left, Top };
     enum class Duplex { None, LongEdge, ShortEdge };
+    /** Colour of printed and exported output. */
+    enum class ColorMode { Color, Grayscale, BlackWhite };
 
     QPageSize pageSize = QPageSize(QPageSize::A4);
     QPageLayout::Orientation orientation = QPageLayout::Portrait;
@@ -41,7 +44,7 @@ struct PrintSettings
     Duplex duplex = Duplex::None;
     int copies = 1;
     bool collate = true;
-    bool grayscale = false;
+    ColorMode colorMode = ColorMode::Color;
     int fromPage = 0;               ///< 0 = all pages
     int toPage = 0;
 
@@ -64,6 +67,9 @@ struct PrintSettings
     void save() const;
 
     static QString duplexName(Duplex duplex);
+    static QString colorModeName(ColorMode mode);
+    /** Colour as it appears in the given mode (grey of equal luminance / black). */
+    static QColor mapColor(const QColor &color, ColorMode mode);
 };
 
 #endif // PRINTSETTINGS_H

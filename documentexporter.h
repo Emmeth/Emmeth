@@ -6,7 +6,9 @@
  * RTF, HTML or plain text, and provides clipboard data. RTF and DOCX
  * carry the page setup (paper, margins, gutter, mirrored margins) and
  * a footer with the bibliography and the page number; HTML, text, ODT
- * and the clipboard get the bibliography as last paragraph.
+ * and the clipboard get the bibliography as last paragraph. The colour
+ * mode of the settings (colour, greyscale, black and white) applies to
+ * every format.
  *
  **********************************/
 #ifndef DOCUMENTEXPORTER_H

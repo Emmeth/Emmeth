@@ -438,7 +438,7 @@ std::unique_ptr<QTextDocument> withBibliography(const Content &content)
     format.setFontPointSize(qMax(7.0, base * 0.65));
     format.setFontItalic(false);
     format.setFontWeight(QFont::Normal);
-    format.setForeground(QColor(0x55, 0x55, 0x55));
+    format.setForeground(PrintSettings::mapColor(QColor(0x55, 0x55, 0x55), content.settings.colorMode));
     cursor.insertBlock(block, format);
     cursor.insertText(content.bibliography, format);
     return document;
@@ -484,7 +484,7 @@ QByteArray toRtf(const Content &content)
     // Footer: bibliography and page number
     QByteArray footer;
     const int footerFont = tables.font(fontFamily(document->defaultFont()));
-    const int footerColor = tables.color(QColor(0x55, 0x55, 0x55));
+    const int footerColor = tables.color(PrintSettings::mapColor(QColor(0x55, 0x55, 0x55), s.colorMode));
     footer += "{\\footer\\pard\\plain\\ltrpar\\qc\\f" + QByteArray::number(footerFont) + "\\fs15\\cf"
               + QByteArray::number(footerColor) + ' ';
     if(!content.bibliography.isEmpty())
@@ -568,7 +568,7 @@ QByteArray toDocx(const Content &content)
 
     // Footer: bibliography + page number
     QTextCharFormat metaFormat;
-    metaFormat.setForeground(QColor(0x55, 0x55, 0x55));
+    metaFormat.setForeground(PrintSettings::mapColor(QColor(0x55, 0x55, 0x55), s.colorMode));
     const QString footerProps = docxRunProperties(metaFormat, document, false, 7.5);
     QString footerContent;
     if(!content.bibliography.isEmpty())
@@ -704,8 +704,18 @@ QByteArray zip(const QList<QPair<QString, QByteArray>> &entries)
 
 // ============================================================== write
 
-bool exportTo(const Content &content, const QString &path, Format format, QString *error)
+bool exportTo(const Content &original, const QString &path, Format format, QString *error)
 {
+    // Greyscale / black-and-white output: convert a copy (PDF converts while printing).
+    std::unique_ptr<QTextDocument> converted;
+    Content content = original;
+    if(content.document && content.settings.colorMode != PrintSettings::ColorMode::Color
+       && format != Format::Pdf){
+        converted.reset(content.document->clone());
+        DocumentPrinter::applyColorMode(converted.get(), content.settings.colorMode);
+        content.document = converted.get();
+    }
+
     if(!content.document){
         if(error)
             *error = QObject::tr("Nothing to export.");
@@ -760,6 +770,7 @@ QMimeData *mimeData(const Content &content)
 {
     auto *mime = new QMimeData;
     std::unique_ptr<QTextDocument> document = withBibliography(content);
+    DocumentPrinter::applyColorMode(document.get(), content.settings.colorMode);
     mime->setHtml(document->toHtml());
     mime->setText(toPlainText(content));
     const QByteArray rtf = toRtf(Content{document.get(), content.title, QString(), content.settings});

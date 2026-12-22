@@ -459,6 +459,15 @@ QWidget *PrintDialog::createPageGroup()
     headerFooter->addWidget(m_pageNumbers);
     headerFooter->addStretch();
     form->addRow(tr("Header/footer:"), headerFooter);
+
+    // Applies to printing, preview, PDF and all exports.
+    m_colorMode = new QComboBox;
+    m_colorMode->setObjectName(QStringLiteral("colorMode"));
+    for(auto mode : {PrintSettings::ColorMode::Color, PrintSettings::ColorMode::Grayscale,
+                     PrintSettings::ColorMode::BlackWhite})
+        m_colorMode->addItem(PrintSettings::colorModeName(mode), int(mode));
+    m_colorMode->setToolTip(tr("Applies to printing, the preview, PDF and all exports"));
+    form->addRow(tr("Colour:"), m_colorMode);
     return group;
 }
 
@@ -497,11 +506,6 @@ QWidget *PrintDialog::createPrinterGroup()
     connect(m_duplex, &QComboBox::currentIndexChanged, this, &PrintDialog::duplexChanged);
     form->addRow(tr("Two-sided:"), m_duplex);
 
-    m_colorMode = new QComboBox;
-    m_colorMode->setObjectName(QStringLiteral("colorMode"));
-    m_colorMode->addItem(tr("Colour"), false);
-    m_colorMode->addItem(tr("Greyscale"), true);
-    form->addRow(tr("Colour:"), m_colorMode);
 
     m_pagesAll = new QRadioButton(tr("All"));
     m_pagesAll->setObjectName(QStringLiteral("pagesAll"));
@@ -583,7 +587,7 @@ void PrintDialog::setSettings(const PrintSettings &s)
     }
     m_copies->setValue(s.copies);
     m_collate->setChecked(s.collate);
-    m_colorMode->setCurrentIndex(s.grayscale ? 1 : 0);
+    m_colorMode->setCurrentIndex(qMax(0, m_colorMode->findData(int(s.colorMode))));
     if(s.fromPage > 0 || s.toPage > 0){
         m_pagesRange->setChecked(true);
         m_pageFrom->setValue(qMax(1, s.fromPage));
@@ -612,7 +616,7 @@ PrintSettings PrintDialog::settings() const
     s.duplex = PrintSettings::Duplex(m_duplex->currentData().toInt());
     s.copies = m_copies->value();
     s.collate = m_collate->isChecked();
-    s.grayscale = m_colorMode->currentData().toBool();
+    s.colorMode = PrintSettings::ColorMode(m_colorMode->currentData().toInt());
     if(m_pagesRange->isChecked()){
         s.fromPage = qMin(m_pageFrom->value(), m_pageTo->value());
         s.toPage = qMax(m_pageFrom->value(), m_pageTo->value());
@@ -945,7 +949,10 @@ void PrintDialog::showPrinterProperties()
     s.printerName = printer.printerName();
     s.copies = printer.copyCount();
     s.collate = printer.collateCopies();
-    s.grayscale = printer.colorMode() == QPrinter::GrayScale;
+    if(printer.colorMode() == QPrinter::Color)
+        s.colorMode = PrintSettings::ColorMode::Color;
+    else if(s.colorMode == PrintSettings::ColorMode::Color)
+        s.colorMode = PrintSettings::ColorMode::Grayscale;     // keep black and white
     switch(printer.duplex()){
     case QPrinter::DuplexLongSide:  s.duplex = PrintSettings::Duplex::LongEdge; break;
     case QPrinter::DuplexShortSide: s.duplex = PrintSettings::Duplex::ShortEdge; break;

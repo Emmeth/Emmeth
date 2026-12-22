@@ -10,15 +10,22 @@ window: a bible window or a note/document editor.
 | Content (bible) | Bible, book (all books of the resource), **whole book**, **chapters from–to**, **verses** (chapter : from–to), **selected verses**; verse numbers, chapter headings, reference as title |
 | Content (notes) | Whole document or selection; document title as first line |
 | Bibliography | Printed **in the footer of every page**; prefilled from the metadata of the work, editable, remembered per resource, *Default* restores it |
-| Page | Paper size (A3–A6, B5, Letter, Legal, Executive, Tabloid), portrait/landscape, **margins top/bottom/left (inside)/right (outside)**, **gutter** (left/inside or top), **facing pages** (mirrored margins), text size 50–200 %, title in the header, page numbers |
-| Printer | Installed printers (default preselected), *Properties…* (system dialog with all driver options; its changes are taken over), copies, collate, **two-sided** (off / long edge / short edge), colour/greyscale, page range |
+| Page | Paper size (A3–A6, B5, Letter, Legal, Executive, Tabloid), portrait/landscape, **margins top/bottom/left (inside)/right (outside)**, **gutter** (left/inside or top), **facing pages** (mirrored margins), text size 50–200 %, title in the header, page numbers, **colour mode: colour / greyscale / black and white** |
+| Printer | Installed printers (default preselected), *Properties…* (system dialog with all driver options; its changes are taken over), copies, collate, **two-sided** (off / long edge / short edge), page range |
 | Preview | Live preview (single or facing pages), page count |
 | Actions | **Print**, **Save As…** (PDF, Word .docx, OpenDocument .odt, RTF, HTML, text), **Copy** (clipboard), **Send to Word** |
 
 Preselection for bibles: the book and chapter of the window position; if
 text is selected in the bible window, *Selected verses* (the selection is
 widened to whole verses). Choosing *long edge* two-sided printing switches
-on facing pages. Settings are stored under `print/` (copies and page range
+on facing pages.
+
+The colour mode applies to every output – print, preview, PDF, DOCX, RTF,
+ODT, HTML and clipboard: *greyscale* converts every colour (verse numbers,
+headings, highlights, footer) to the grey of equal luminance, *black and
+white* prints all text black and drops background highlights. For printers,
+greyscale and black and white also select the printer's greyscale mode.
+A greyscale setting of earlier versions is taken over. Settings are stored under `print/` (copies and page range
 are per job).
 
 ## Implementation
@@ -58,7 +65,9 @@ No plugin is required.
 
 ## Tests
 
-`PrintExportTest` (27 functions): page geometry (mirrored margins, gutter,
+`PrintExportTest` (30 functions): colour modes (colour mapping, document
+conversion, rendered pages without colour pixels, RTF/HTML/DOCX/clipboard
+colours, migration of the old setting), page geometry (mirrored margins, gutter,
 landscape, invalid margins), persistence, passage ranges and selection
 widening, verse numbers/headings, RTL, bibliographies, pagination, page range,
 PDF, ink position for mirrored margins, black text in dark mode, footer

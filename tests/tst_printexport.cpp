@@ -203,7 +203,7 @@ private slots:
         stored.scalePercent = 85;
         stored.header = false;
         stored.duplex = PrintSettings::Duplex::LongEdge;
-        stored.grayscale = true;
+        stored.colorMode = PrintSettings::ColorMode::BlackWhite;
         stored.copies = 4;              // per job, not stored
         stored.save();
         const PrintSettings loaded = PrintSettings::load();
@@ -217,9 +217,165 @@ private slots:
         QCOMPARE(loaded.scalePercent, 85);
         QVERIFY(!loaded.header);
         QCOMPARE(loaded.duplex, PrintSettings::Duplex::LongEdge);
-        QVERIFY(loaded.grayscale);
+        QCOMPARE(loaded.colorMode, PrintSettings::ColorMode::BlackWhite);
         QCOMPARE(loaded.copies, 1);
         QSettings().remove("print");
+    }
+
+    void colorModes()
+    {
+        using Mode = PrintSettings::ColorMode;
+        QCOMPARE(PrintSettings().colorMode, Mode::Color);
+        const QColor green("#66CC99");
+        QCOMPARE(PrintSettings::mapColor(green, Mode::Color), green);
+        const QColor gray = PrintSettings::mapColor(green, Mode::Grayscale);
+        QVERIFY(gray.red() == gray.green() && gray.green() == gray.blue());
+        QCOMPARE(gray.red(), qGray(green.rgb()));
+        QCOMPARE(PrintSettings::mapColor(green, Mode::BlackWhite), QColor(Qt::black));
+
+        // Settings of earlier versions ("grayscale" = true) are taken over
+        QSettings().remove("print");
+        QSettings().setValue("print/grayscale", true);
+        QCOMPARE(PrintSettings::load().colorMode, Mode::Grayscale);
+        PrintSettings::load().save();
+        QVERIFY(!QSettings().contains("print/grayscale"));
+        QSettings().remove("print");
+        QCOMPARE(PrintSettings::load().colorMode, Mode::Color);
+
+        // Document colours
+        QTextDocument document;
+        document.setHtml("<p style='background-color:#FFFF00'><span style='color:#CC0000; "
+                         "background-color:#00FF00'>red</span> plain</p>");
+        auto colorOf = [](const QTextDocument &d){ return d.begin().begin().fragment().charFormat(); };
+        std::unique_ptr<QTextDocument> copy(document.clone());
+        DocumentPrinter::applyColorMode(copy.get(), Mode::Color);
+        QCOMPARE(copy->toHtml(), document.toHtml());
+        DocumentPrinter::applyColorMode(copy.get(), Mode::Grayscale);
+        const QColor grayText = colorOf(*copy).foreground().color();
+        QVERIFY(grayText.red() == grayText.green() && grayText.green() == grayText.blue());
+        QCOMPARE(grayText.red(), qGray(QColor("#CC0000").rgb()));
+        QVERIFY(colorOf(*copy).hasProperty(QTextFormat::BackgroundBrush));
+        QCOMPARE(copy->toPlainText(), document.toPlainText());
+        QVERIFY(!copy->isModified());
+
+        copy.reset(document.clone());
+        DocumentPrinter::applyColorMode(copy.get(), Mode::BlackWhite);
+        QCOMPARE(colorOf(*copy).foreground().color(), QColor(Qt::black));
+        QVERIFY(!colorOf(*copy).hasProperty(QTextFormat::BackgroundBrush));
+        QVERIFY(!copy->begin().blockFormat().hasProperty(QTextFormat::BackgroundBrush));
+        // The source document is never changed
+        QCOMPARE(document.begin().begin().fragment().charFormat().foreground().color(), QColor("#CC0000"));
+    }
+
+    void printedPagesFollowColorMode()
+    {
+        // Rendered bible chapter: green verse numbers and headings
+        RenderedBook rendered;
+        auto book = renderedBook("bible:engt", "Gen", &rendered);
+        auto countPixels = [](const QImage &image, int *colored, int *gray){
+            *colored = *gray = 0;
+            for(int y = 0; y < image.height(); y += 2){
+                for(int x = 0; x < image.width(); x += 2){
+                    const QColor c = image.pixelColor(x, y);
+                    const int spread = qMax(qMax(c.red(), c.green()), c.blue())
+                                       - qMin(qMin(c.red(), c.green()), c.blue());
+                    if(spread > 24)
+                        ++*colored;
+                    else if(c.lightness() > 40 && c.lightness() < 215)
+                        ++*gray;
+                }
+            }
+        };
+        PrintSettings s;
+        int colored = 0, gray = 0;
+
+        DocumentPrinter color(book.get(), s, "Genesis", "Synthetic.");
+        countPixels(renderPage(color, 1), &colored, &gray);
+        QVERIFY2(colored > 20, qPrintable(QString::number(colored)));
+
+        s.colorMode = PrintSettings::ColorMode::Grayscale;
+        DocumentPrinter grayscale(book.get(), s, "Genesis", "Synthetic.");
+        int grayColored = 0, grayTones = 0;
+        countPixels(renderPage(grayscale, 1), &grayColored, &grayTones);
+        QCOMPARE(grayColored, 0);
+        QVERIFY(grayTones > 0);
+
+        s.colorMode = PrintSettings::ColorMode::BlackWhite;
+        DocumentPrinter blackWhite(book.get(), s, "Genesis", "Synthetic.");
+        // Without anti-aliasing every pixel is black or white
+        QImage image(QSize(794, 1123), QImage::Format_RGB32);
+        image.setDotsPerMeterX(3780);
+        image.setDotsPerMeterY(3780);
+        image.fill(Qt::white);
+        {
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::TextAntialiasing, false);
+            painter.setRenderHint(QPainter::Antialiasing, false);
+            QFont font = painter.font();
+            font.setStyleStrategy(QFont::NoAntialias);
+            painter.setFont(font);
+            blackWhite.paintPage(&painter, &image, 1);
+        }
+        int bwColored = 0, bwTones = 0;
+        countPixels(image, &bwColored, &bwTones);
+        QCOMPARE(bwColored, 0);
+        // Verse numbers and footer are black: the darkest pixels are black
+        int black = 0;
+        for(int y = 0; y < image.height(); ++y)
+            for(int x = 0; x < image.width(); ++x)
+                if(qGray(image.pixel(x, y)) < 30)
+                    ++black;
+        QVERIFY(black > 100);
+    }
+
+    void exportsFollowColorMode()
+    {
+        RenderedBook rendered;
+        auto book = renderedBook("bible:engt", "Gen", &rendered);
+        DocumentExporter::Content content;
+        content.document = book.get();
+        content.title = "Genesis";
+        content.bibliography = "Synthetic.";
+
+        content.settings.colorMode = PrintSettings::ColorMode::Color;
+        QVERIFY(DocumentExporter::exportTo(content, out("color.rtf"), DocumentExporter::Format::Rtf));
+        QVERIFY(readFile(out("color.rtf")).contains("\\red102\\green204\\blue153"));   // #66CC99
+
+        content.settings.colorMode = PrintSettings::ColorMode::BlackWhite;
+        QVERIFY(DocumentExporter::exportTo(content, out("bw.rtf"), DocumentExporter::Format::Rtf));
+        const QByteArray rtf = readFile(out("bw.rtf"));
+        const QByteArray table = rtf.mid(rtf.indexOf("{\\colortbl"), rtf.indexOf('}', rtf.indexOf("{\\colortbl"))
+                                                                    - rtf.indexOf("{\\colortbl"));
+        QVERIFY2(!table.isEmpty(), rtf.left(300).constData());
+        QVERIFY2(!QString::fromLatin1(table).contains(QRegularExpression("\\\\red[1-9]")), table.constData());
+        QVERIFY(!QString::fromLatin1(table).contains(QRegularExpression("\\\\(green|blue)[1-9]")));
+
+        content.settings.colorMode = PrintSettings::ColorMode::Grayscale;
+        QVERIFY(DocumentExporter::exportTo(content, out("gray.html"), DocumentExporter::Format::Html));
+        const QString html = QString::fromUtf8(readFile(out("gray.html")));
+        QVERIFY(!html.contains("#66cc99", Qt::CaseInsensitive));
+        const int g = qGray(QColor("#66CC99").rgb());
+        QVERIFY(html.contains(QColor(g, g, g).name(), Qt::CaseInsensitive));
+
+        if(toolAvailable("unzip")){
+            content.settings.colorMode = PrintSettings::ColorMode::BlackWhite;
+            QVERIFY(DocumentExporter::exportTo(content, out("bw.docx"), DocumentExporter::Format::Docx));
+            const QString xml = unzipEntry(out("bw.docx"), "word/document.xml")
+                                + unzipEntry(out("bw.docx"), "word/footer1.xml");
+            const QRegularExpression colors("w:color w:val=\"([0-9A-F]{6})\"");
+            auto it = colors.globalMatch(xml);
+            int count = 0;
+            while(it.hasNext()){
+                QCOMPARE(it.next().captured(1), QString("000000"));
+                ++count;
+            }
+            QVERIFY(count > 0);
+        }
+
+        // Clipboard as well
+        std::unique_ptr<QMimeData> mime(DocumentExporter::mimeData(content));
+        QVERIFY(!mime->html().contains("#66cc99", Qt::CaseInsensitive));
+        QVERIFY(content.document->toHtml().contains("#66cc99", Qt::CaseInsensitive));   // source unchanged
     }
 
     // ---------------------------------------------------------- passages
@@ -632,6 +788,13 @@ private slots:
             QVERIFY2(dialog.findChild<QDoubleSpinBox *>(name), name);
         for(const char *name : {"paperSize", "printerCombo", "duplex", "colorMode", "gutterPosition"})
             QVERIFY2(dialog.findChild<QComboBox *>(name), name);
+        auto *colorMode = dialog.findChild<QComboBox *>("colorMode");
+        QCOMPARE(colorMode->count(), 3);
+        QCOMPARE(colorMode->currentData().toInt(), int(PrintSettings::ColorMode::Color));
+        colorMode->setCurrentIndex(colorMode->findData(int(PrintSettings::ColorMode::BlackWhite)));
+        QCOMPARE(dialog.settings().colorMode, PrintSettings::ColorMode::BlackWhite);
+        colorMode->setCurrentIndex(colorMode->findData(int(PrintSettings::ColorMode::Grayscale)));
+        QCOMPARE(dialog.settings().colorMode, PrintSettings::ColorMode::Grayscale);
     }
 
     void dialogRangesAndOtherBooks()

@@ -46,6 +46,13 @@ public:
     /** Applies paper, orientation, duplex, copies, colour mode and printer name. */
     static void configurePrinter(QPrinter *printer, const PrintSettings &settings);
 
+    /**
+     * Converts all explicit colours of the document (text, highlight,
+     * paragraph background, underline) for greyscale or black-and-white
+     * output. Colour mode leaves the document unchanged.
+     */
+    static void applyColorMode(QTextDocument *document, PrintSettings::ColorMode mode);
+
     /** Writes a PDF (same layout as printing). */
     static bool exportPdf(const QTextDocument *document, const PrintSettings &settings,
                           const QString &title, const QString &bibliography,

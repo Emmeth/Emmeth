@@ -73,6 +73,31 @@ QPageLayout PrintSettings::fullPageLayout() const
     return QPageLayout(pageSize, orientation, QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
 }
 
+QString PrintSettings::colorModeName(ColorMode mode)
+{
+    switch(mode){
+    case ColorMode::Color:      return QObject::tr("Colour");
+    case ColorMode::Grayscale:  return QObject::tr("Greyscale");
+    case ColorMode::BlackWhite: return QObject::tr("Black and white");
+    }
+    return QString();
+}
+
+QColor PrintSettings::mapColor(const QColor &color, ColorMode mode)
+{
+    switch(mode){
+    case ColorMode::Color:
+        return color;
+    case ColorMode::Grayscale: {
+        const int gray = qGray(color.rgb());
+        return QColor(gray, gray, gray, color.alpha());
+    }
+    case ColorMode::BlackWhite:
+        return QColor(0, 0, 0, color.alpha());
+    }
+    return color;
+}
+
 QString PrintSettings::duplexName(Duplex duplex)
 {
     switch(duplex){
@@ -108,7 +133,11 @@ PrintSettings PrintSettings::load()
     s.printerName = settings.value(QStringLiteral("printer")).toString();
     s.duplex = Duplex(qBound(0, settings.value(QStringLiteral("duplex"), 0).toInt(), 2));
     s.collate = settings.value(QStringLiteral("collate"), true).toBool();
-    s.grayscale = settings.value(QStringLiteral("grayscale"), false).toBool();
+    if(settings.contains(QStringLiteral("colorMode"))){
+        s.colorMode = ColorMode(qBound(0, settings.value(QStringLiteral("colorMode")).toInt(), 2));
+    } else if(settings.value(QStringLiteral("grayscale"), false).toBool()){
+        s.colorMode = ColorMode::Grayscale;     // setting of earlier versions
+    }
     settings.endGroup();
     if(!s.isValid()){
         PrintSettings defaults;
@@ -138,6 +167,7 @@ void PrintSettings::save() const
     settings.setValue(QStringLiteral("printer"), printerName);
     settings.setValue(QStringLiteral("duplex"), int(duplex));
     settings.setValue(QStringLiteral("collate"), collate);
-    settings.setValue(QStringLiteral("grayscale"), grayscale);
+    settings.setValue(QStringLiteral("colorMode"), int(colorMode));
+    settings.remove(QStringLiteral("grayscale"));
     settings.endGroup();
 }

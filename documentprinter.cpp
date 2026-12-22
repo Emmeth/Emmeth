@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QPainter>
 #include <QPdfWriter>
+#include <QTextBlock>
+#include <QTextCursor>
 #include <QTextDocument>
 #include <QtPrintSupport/QPrinter>
 
@@ -38,6 +40,7 @@ void DocumentPrinter::layout(QPaintDevice *device)
     if(m_document && m_layoutDevice == device && m_layoutDpi == device->logicalDpiY())
         return;
     m_document.reset(m_source->clone());
+    applyColorMode(m_document.get(), m_settings.colorMode);
     m_document->setDocumentMargin(0);
     m_document->documentLayout()->setPaintDevice(device);
     const double scale = m_settings.scalePercent / 100.0;
@@ -73,7 +76,8 @@ void DocumentPrinter::paintPage(QPainter *painter, QPaintDevice *device, int pag
     // Printed text is black on white, independent of the UI theme.
     context.palette.setColor(QPalette::Text, Qt::black);
     context.palette.setColor(QPalette::WindowText, Qt::black);
-    context.palette.setColor(QPalette::Link, QColor(0, 0, 0xCC));
+    context.palette.setColor(QPalette::Link,
+                             PrintSettings::mapColor(QColor(0, 0, 0xCC), m_settings.colorMode));
     m_document->documentLayout()->draw(painter, context);
     painter->restore();
 
@@ -82,7 +86,7 @@ void DocumentPrinter::paintPage(QPainter *painter, QPaintDevice *device, int pag
     const Qt::Alignment outside = leftHandPage ? Qt::AlignLeft : Qt::AlignRight;
 
     painter->save();
-    painter->setPen(kMetaColor);
+    painter->setPen(PrintSettings::mapColor(kMetaColor, m_settings.colorMode));
     if(m_settings.header && !m_title.isEmpty()){
         QFont font = m_document->defaultFont();
         font.setPointSizeF(kHeaderPointSize);
@@ -134,7 +138,8 @@ void DocumentPrinter::configurePrinter(QPrinter *printer, const PrintSettings &s
     }
     printer->setCopyCount(qMax(1, settings.copies));
     printer->setCollateCopies(settings.collate);
-    printer->setColorMode(settings.grayscale ? QPrinter::GrayScale : QPrinter::Color);
+    printer->setColorMode(settings.colorMode == PrintSettings::ColorMode::Color ? QPrinter::Color
+                                                                                : QPrinter::GrayScale);
 }
 
 bool DocumentPrinter::print(QPagedPaintDevice *device, QString *error)
@@ -174,6 +179,60 @@ bool DocumentPrinter::print(QPagedPaintDevice *device, QString *error)
         return false;
     }
     return true;
+}
+
+void DocumentPrinter::applyColorMode(QTextDocument *document, PrintSettings::ColorMode mode)
+{
+    if(mode == PrintSettings::ColorMode::Color)
+        return;
+    const bool blackWhite = mode == PrintSettings::ColorMode::BlackWhite;
+    auto brush = [mode](const QBrush &brush){
+        QBrush mapped = brush;
+        mapped.setColor(PrintSettings::mapColor(brush.color(), mode));
+        return mapped;
+    };
+
+    QTextCursor cursor(document);
+    cursor.beginEditBlock();
+    for(QTextBlock block = document->begin(); block.isValid(); block = block.next()){
+        QTextBlockFormat blockFormat = block.blockFormat();
+        if(blockFormat.hasProperty(QTextFormat::BackgroundBrush)){
+            if(blackWhite)
+                blockFormat.clearBackground();
+            else
+                blockFormat.setBackground(brush(blockFormat.background()));
+            QTextCursor(block).setBlockFormat(blockFormat);
+        }
+        for(auto it = block.begin(); !it.atEnd(); ++it){
+            const QTextFragment fragment = it.fragment();
+            QTextCharFormat format = fragment.charFormat();
+            bool changed = false;
+            if(format.hasProperty(QTextFormat::ForegroundBrush)
+               && format.foreground().style() != Qt::NoBrush){
+                format.setForeground(brush(format.foreground()));
+                changed = true;
+            }
+            if(format.hasProperty(QTextFormat::BackgroundBrush)){
+                if(blackWhite)
+                    format.clearBackground();
+                else
+                    format.setBackground(brush(format.background()));
+                changed = true;
+            }
+            if(format.hasProperty(QTextFormat::TextUnderlineColor)){
+                format.setUnderlineColor(PrintSettings::mapColor(format.underlineColor(), mode));
+                changed = true;
+            }
+            if(!changed)
+                continue;
+            QTextCursor range(document);
+            range.setPosition(fragment.position());
+            range.setPosition(fragment.position() + fragment.length(), QTextCursor::KeepAnchor);
+            range.setCharFormat(format);
+        }
+    }
+    cursor.endEditBlock();
+    document->setModified(false);
 }
 
 bool DocumentPrinter::exportPdf(const QTextDocument *document, const PrintSettings &settings,
