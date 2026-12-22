@@ -22,6 +22,8 @@
     <string>NSApplication</string>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Emmeth inserts printed bible passages and notes into the open Microsoft Word document ("Send to Word").</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

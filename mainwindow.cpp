@@ -63,6 +63,7 @@
 #include "pathmanager.h"
 #include "documentio.h"
 #include "biblewindow.h"
+#include "printdialog.h"
 #include "biblechooserdialog.h"
 #include "defaultbiblesettings.h"
 #include "resourceregistry.h"
@@ -128,6 +129,10 @@ MainWindow::MainWindow(QWidget *parent) :
     };
     for(const auto &binding : iconBindings)
         icons->bind(binding.first, QString::fromLatin1(binding.second));
+    ui->actionPrint->setText(tr("&Print / Export\u2026"));
+    ui->actionPrint->setToolTip(tr("Print, save as PDF/Word/RTF/HTML/text, copy or send to Word"));
+    if(ui->actionPrint->shortcut().isEmpty())
+        ui->actionPrint->setShortcut(QKeySequence::Print);
     ui->toolBar->setIconSize(QSize(IconManager::toolbarIconSize(), IconManager::toolbarIconSize()));
     if(auto *tm = ThemeManager::instance())
         connect(tm, &ThemeManager::colorSchemeApplied, icons, &IconManager::refresh);
@@ -538,7 +543,24 @@ void MainWindow::fileNew() {
  * @brief MainWindow::on_actionPrint_triggered
  */
 void MainWindow::on_actionPrint_triggered(){
-    //TODO: print
+    PrintDialog *dialog = nullptr;
+    if(BibleWindow *bible = activeBibleWindow()){
+        dialog = new PrintDialog(bible, this);
+    } else if(TextEditor *editor = activeTextEditor()){
+        const QTextCursor cursor = editor->editor()->textCursor();
+        QString title = editor->currentFile().isEmpty()
+            ? editor->windowTitle().remove(QStringLiteral("[*]"))
+            : QFileInfo(editor->currentFile()).fileName();
+        dialog = new PrintDialog(editor->editor()->document(), title,
+                                 cursor.hasSelection() ? cursor.selectionStart() : -1,
+                                 cursor.hasSelection() ? cursor.selectionEnd() : -1, this);
+    } else {
+        QMessageBox::information(this, tr("Print"),
+            tr("Open a bible or a document to print or export it."));
+        return;
+    }
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->open();     // window modal: the source stays unchanged while the dialog is open
 }
 /**
  * @desc Print file method

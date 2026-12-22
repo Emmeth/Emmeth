@@ -80,7 +80,19 @@ set(EMMETH_SOURCES
     defaultbiblesettings.cpp
     defaultbiblesettings.h
     biblewindow.cpp
+    biblepassage.cpp
+    documentexporter.cpp
+    documentprinter.cpp
+    printdialog.cpp
+    printsettings.cpp
+    wordbridge.cpp
     biblewindow.h
+    biblepassage.h
+    documentexporter.h
+    documentprinter.h
+    printdialog.h
+    printsettings.h
+    wordbridge.h
     biblechooserdialog.cpp
     biblechooserdialog.h
     iconmanager.cpp
@@ -217,6 +229,7 @@ if(BUILD_TESTING)
     emmeth_add_test(tst_xmlreader          tests/tst_xmlreader.cpp          XMLReaderTest)
     emmeth_add_test(tst_navigation         tests/tst_navigation.cpp         NavigationTest)
     emmeth_add_test(tst_biblewindow        tests/tst_biblewindow.cpp        BibleWindowTest)
+    emmeth_add_test(tst_printexport        tests/tst_printexport.cpp        PrintExportTest)
     emmeth_add_test(tst_documentsave       tests/tst_documentsave.cpp       DocumentSaveTest)
     emmeth_add_test(tst_htmlroundtrip      tests/tst_htmlroundtrip.cpp      HtmlRoundtripTest)
     emmeth_add_test(tst_pathmanager        tests/tst_pathmanager.cpp        PathManagerTest)
