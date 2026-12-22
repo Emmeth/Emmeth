@@ -118,6 +118,13 @@ public:
      */
     static QString osisIdForBook(Format format, const QString &bookKey);
 
+    /**
+     * Bibliographic reference of a resource for citations and printed
+     * footers, built from the metadata of the file (TEI header of
+     * Tanach.us, <title> of SBLGNT, name/abbrev of <bible>). Single line.
+     */
+    static QString bibliography(const QString &path, Format format);
+
 private:
     static QList<BibleBook> readBookList(const QString &path, Format format);
     static RenderedBook renderTanachBook(const QString &fileName);

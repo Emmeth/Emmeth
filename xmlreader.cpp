@@ -569,6 +569,149 @@ QString xmlReader::osisIdForBook(Format format, const QString &bookKey)
     return QString();
 }
 
+namespace {
+
+QString joinSentences(const QStringList &parts)
+{
+    QStringList cleaned;
+    for(QString part : parts){
+        part = part.simplified();
+        while(part.endsWith(QLatin1Char('.')) || part.endsWith(QLatin1Char(',')))
+            part.chop(1);
+        if(!part.isEmpty() && !cleaned.contains(part))
+            cleaned << part;
+    }
+    return cleaned.isEmpty() ? QString() : cleaned.join(QStringLiteral(". ")) + QLatin1Char('.');
+}
+
+QString tanachBibliography(const QString &fileName)
+{
+    QFile file(fileName);
+    if(!file.open(QIODevice::ReadOnly))
+        return QString();
+    QXmlStreamReader xml(&file);
+    QString title, version, date, organisation, url;
+    bool inTitleStmt = false, inEdition = false, inDistributor = false;
+    while(!xml.atEnd() && !xml.hasError()){
+        const auto token = xml.readNext();
+        if(token == QXmlStreamReader::EndElement){
+            const auto name = xml.name();
+            if(name == QLatin1String("teiHeader"))
+                break;
+            if(name == QLatin1String("titleStmt")) inTitleStmt = false;
+            else if(name == QLatin1String("edition")) inEdition = false;
+            else if(name == QLatin1String("distributor")) inDistributor = false;
+            continue;
+        }
+        if(token != QXmlStreamReader::StartElement)
+            continue;
+        const auto name = xml.name();
+        const QString type = xml.attributes().value(QStringLiteral("type")).toString();
+        if(name == QLatin1String("tanach") || name == QLatin1String("book"))
+            break;      // header is over
+        if(name == QLatin1String("sourceDesc") || name == QLatin1String("notesStmt")){
+            xml.skipCurrentElement();
+        } else if(name == QLatin1String("titleStmt")){
+            inTitleStmt = true;
+        } else if(name == QLatin1String("edition")){
+            inEdition = true;
+        } else if(name == QLatin1String("distributor")){
+            inDistributor = true;
+        } else if(name == QLatin1String("title") && inTitleStmt && type == QLatin1String("main")
+                  && xml.attributes().value(QStringLiteral("level")) == QLatin1String("s")){
+            title = xml.readElementText().simplified();
+        } else if(name == QLatin1String("version") && inEdition){
+            version = xml.readElementText().simplified();
+        } else if(name == QLatin1String("date") && inEdition){
+            date = xml.readElementText().simplified();
+        } else if(name == QLatin1String("name") && type == QLatin1String("org") && inTitleStmt
+                  && organisation.isEmpty()){
+            organisation = xml.readElementText().simplified();
+        } else if(name == QLatin1String("name") && type == QLatin1String("url") && inDistributor){
+            url = xml.readElementText().simplified();
+        }
+    }
+    if(title.isEmpty())
+        title = QStringLiteral("Tanach");
+    QString edition = title;
+    if(!version.isEmpty())
+        edition += QStringLiteral(", version %1").arg(version);
+    if(!date.isEmpty())
+        edition += QStringLiteral(" (%1)").arg(date);
+    return joinSentences({edition, organisation, url});
+}
+
+QString sblgntBibliography(const QString &fileName)
+{
+    QFile file(fileName);
+    if(!file.open(QIODevice::ReadOnly))
+        return QString();
+    QXmlStreamReader xml(&file);
+    QStringList parts;
+    QString licenseUrl;
+    while(!xml.atEnd() && !xml.hasError()){
+        if(xml.readNext() != QXmlStreamReader::StartElement)
+            continue;
+        const auto name = xml.name();
+        if(name == QLatin1String("book"))
+            break;
+        if(name == QLatin1String("title")){
+            while(xml.readNextStartElement()){
+                if(xml.name() == QLatin1String("p"))
+                    parts << xml.readElementText(QXmlStreamReader::IncludeChildElements);
+                else
+                    xml.skipCurrentElement();
+            }
+        } else if(name == QLatin1String("a") && licenseUrl.isEmpty()){
+            licenseUrl = xml.readElementText().simplified();
+        }
+    }
+    if(!licenseUrl.isEmpty())
+        parts << licenseUrl;
+    return joinSentences(parts);
+}
+
+} // namespace
+
+QString xmlReader::bibliography(const QString &path, Format format)
+{
+    switch(format){
+    case Format::TanachXml: {
+        QFileInfo info(path);
+        QString file = path;
+        if(info.isDir()){
+            const QDir dir(path);
+            file = dir.exists(QStringLiteral("Genesis.xml"))
+                ? dir.filePath(QStringLiteral("Genesis.xml"))
+                : dir.filePath(dir.entryList({QStringLiteral("*.xml")}, QDir::Files, QDir::Name).value(0));
+        }
+        return tanachBibliography(file);
+    }
+    case Format::SblgntXml:
+        return sblgntBibliography(path);
+    case Format::SimpleBibleXml: {
+        QFile file(path);
+        if(!file.open(QIODevice::ReadOnly))
+            return QString();
+        QXmlStreamReader xml(&file);
+        while(!xml.atEnd() && !xml.hasError()){
+            if(xml.readNext() != QXmlStreamReader::StartElement)
+                continue;
+            const QString name = xml.attributes().value(QStringLiteral("name")).toString().simplified();
+            const QString abbrev = xml.attributes().value(QStringLiteral("abbrev")).toString().simplified();
+            if(name.isEmpty())
+                return abbrev.isEmpty() ? QString() : abbrev + QLatin1Char('.');
+            return abbrev.isEmpty() ? name + QLatin1Char('.')
+                                    : QStringLiteral("%1 (%2).").arg(name, abbrev);
+        }
+        return QString();
+    }
+    case Format::Unknown:
+        break;
+    }
+    return QString();
+}
+
 QList<BibleBook> xmlReader::readBooks(const QString &path, Format format)
 {
     QList<BibleBook> books = readBookList(path, format);
