@@ -1,7 +1,7 @@
 #ifndef ABOUTDIALOG_H
 #define ABOUTDIALOG_H
 
-#include <QWidget>
+#include <QDialog>
 #include <QtGui>
 #include <QLayout>
 
@@ -9,7 +9,7 @@
  * @brief
  *
  */
-class AboutDialog : public QWidget
+class AboutDialog : public QDialog
 {
     Q_OBJECT
 

@@ -377,9 +377,10 @@ TextEditor *MainWindow::openDocument(const QString &fileName)
 
 void MainWindow::about()
 {
-    //open the about dialog
-    AboutDialog *aboutDialog = new AboutDialog(this);
-      //XXX aboutDialog::open();
+    // Deleted when closed; opening it again creates a fresh dialog.
+    auto *aboutDialog = new AboutDialog(this);
+    aboutDialog->setAttribute(Qt::WA_DeleteOnClose);
+    aboutDialog->open();
 }
 
 
@@ -444,17 +445,17 @@ void MainWindow::on_actionQuit_triggered()
 {
     //Todo: Check in the settings if the Dialog needs to be reopened.
 
-    //add close Dialog
-    QMessageBox *closeDialog = new QMessageBox(this);
-    closeDialog->setIcon(QMessageBox::Question);
-    closeDialog->setText(tr("Are you sure you want to close the application?"));
-    QCheckBox *checkBox = new QCheckBox(tr("Remind me again."), this);
+    // Stack object: destroyed when the slot returns (takes the check box with it).
+    QMessageBox closeDialog(this);
+    closeDialog.setIcon(QMessageBox::Question);
+    closeDialog.setText(tr("Are you sure you want to close the application?"));
+    auto *checkBox = new QCheckBox(tr("Remind me again."));
     checkBox->setCheckState(Qt::Checked);
 
-    closeDialog->setCheckBox(checkBox);
-    closeDialog->setStandardButtons(QMessageBox::Ok | QMessageBox::Abort);
-    closeDialog->setDefaultButton(QMessageBox::Abort);
-    int ret = closeDialog->exec();
+    closeDialog.setCheckBox(checkBox);       // takes ownership
+    closeDialog.setStandardButtons(QMessageBox::Ok | QMessageBox::Abort);
+    closeDialog.setDefaultButton(QMessageBox::Abort);
+    int ret = closeDialog.exec();
 
     //Todo: check the checkbox.
     if (ret == QMessageBox::Ok){
@@ -484,25 +485,6 @@ void MainWindow::closeEvent(QCloseEvent *event){
         allDialogs.at(i)->close();
     }
     event->accept();
-}
-
-/**
- * @desc  Display pdf Files in a scroll Area.
- * @brief MainWindow::imageLabel
- */
-
-void MainWindow::imageLabel()
-{   //uses imageLabel
-    QLabel *imageLabel = new QLabel(this);
-    imageLabel->setBackgroundRole(QPalette::Base);
-    imageLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
-    imageLabel->setScaledContents(true);
-
-    //adds a scroll area
-    QScrollArea *scrollArea = new QScrollArea(this);
-    scrollArea->setBackgroundRole(QPalette::Base);
-    scrollArea->setWidget(imageLabel);
-    setCentralWidget(scrollArea);
 }
 
 /**
@@ -619,18 +601,6 @@ void MainWindow::showBibleSettings()
 }
 
 /**
- * @desc Splash screen.
- * @brief MainWindow::splashscreen
- */
-void MainWindow::splashscreen() {
-    QSplashScreen *splashScreen = new QSplashScreen();
-    QPixmap pixmap(":/assets/splashscreen.jpg");
-    splashScreen->setPixmap(pixmap);
-    splashScreen->show();
-
-    QTimer::singleShot(2500, splashScreen, SLOT(close()));
-}
-/**
  * @desc
  * @brief MainWindow::on_actionLogin_triggered
  */
@@ -644,7 +614,9 @@ void MainWindow::on_actionLogin_triggered()
  * @brief MainWindow::loginDialogShow
  */
 void MainWindow::loginDialogShow(){
-    loginDialog *login = new loginDialog(this);
+    auto *login = new loginDialog(this);
+    login->setAttribute(Qt::WA_DeleteOnClose);
+    login->open();
 }
 
 /**
@@ -750,24 +722,29 @@ void MainWindow::on_actionScripts_triggered()
 }
 
 void MainWindow::createScriptingBox(){
-    //panel belwo with input for scripts
-    //TODO: Change Layout
-    QDockWidget *dockWidget = new QDockWidget(tr("Scripting"));
-    dockWidget->setAllowedAreas(Qt::BottomDockWidgetArea);
+    // Panel below the documents with input for scripts. Only one panel
+    // exists; triggering the action again shows it.
+    if(scriptingDock){
+        scriptingDock->show();
+        scriptingDock->raise();
+        return;
+    }
+    scriptingDock = new QDockWidget(tr("Scripting"), this);
+    scriptingDock->setObjectName(QStringLiteral("scriptingDock"));
+    scriptingDock->setAllowedAreas(Qt::BottomDockWidgetArea);
 
-    gridLayout = new QGridLayout();
-    QTextEdit *resultArea = new QTextEdit();
+    auto *panel = new QWidget(scriptingDock);
+    auto *layout = new QGridLayout(panel);
+    auto *resultArea = new QTextEdit(panel);
     resultArea->setReadOnly(true);
-    QTextEdit *inputArea = new QTextEdit();
-    QPushButton *runButton = new QPushButton(tr("Execute"));
-    gridLayout->addWidget(resultArea,0,0);
-    gridLayout->addWidget(inputArea,1,0);
-    gridLayout->addWidget(runButton,1,1);
+    auto *inputArea = new QTextEdit(panel);
+    auto *runButton = new QPushButton(tr("Execute"), panel);
+    layout->addWidget(resultArea, 0, 0);
+    layout->addWidget(inputArea, 1, 0);
+    layout->addWidget(runButton, 1, 1);
 
-    dockWidget->setLayout(gridLayout);
-    dockWidget->setWidget(resultArea);
-    dockWidget->setWidget(inputArea);
-    addDockWidget(Qt::BottomDockWidgetArea,dockWidget);
+    scriptingDock->setWidget(panel);
+    addDockWidget(Qt::BottomDockWidgetArea, scriptingDock);
 }
 
 void MainWindow::on_actionWLC_triggered()
@@ -1026,77 +1003,6 @@ void MainWindow::openStartupBible()
             statusBar()->showMessage(tr("No general default bible is available."), 5000);
     }
 }
-
-void MainWindow::addPdf(QString fileName){
-    //creates a window for display pdf files
-    fileNew();
-
-    //add pdf relevant icons
-    gridLayout = new QGridLayout();
-    QSpacerItem *spacerItem;
-
-    //editor icons
-    hBoxLayoutTextedit = new QHBoxLayout(); //new HBoxLayout for Pushbuttons
-
-    //Search input
-    QLineEdit *lineEditSearch = new QLineEdit();
-
-    //Serch button
-    QPushButton *btnSearch = new QPushButton();
-    btnSearch->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/find.png"));
-    btnSearch->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
-    //divider
-
-    //begin button
-    QPushButton *btnBegin = new QPushButton();
-    btnBegin->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/go-top.png"));
-    btnBegin->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
-
-    //end button
-    QPushButton *btnEnd = new QPushButton();
-    btnEnd->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/go-bottom.png"));
-    btnEnd->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
-
-    //page up
-    QPushButton *btnUp = new QPushButton();
-    btnUp->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/go-up.png"));
-    btnUp->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
-
-    //page down
-    QPushButton *btnDown = new QPushButton();
-    btnDown->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/go-down.png"));
-    btnDown->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
-
-    //page input
-    QLineEdit *lineEditPage = new QLineEdit();
-
-    //TODO: sidebar with bookmarks
-
-    //add buttons to menu
-    hBoxLayoutTextedit->addWidget(lineEditSearch);
-    hBoxLayoutTextedit->addWidget(btnSearch);
-    hBoxLayoutTextedit->addSpacerItem(spacerItem);
-    hBoxLayoutTextedit->addWidget(btnBegin);
-    hBoxLayoutTextedit->addWidget(btnUp);
-    hBoxLayoutTextedit->addWidget(lineEditPage);
-    hBoxLayoutTextedit->addWidget(btnDown);
-    hBoxLayoutTextedit->addWidget(btnEnd);
-
-    //add all hBoxlayouts to gridlayout
-    gridLayout->addLayout(hBoxLayoutTextedit,0,0);
-
-
-    //Widget als central widget
-    widget = new QWidget();
-    widget->setLayout(gridLayout);
-    //widget->setLayout()
-
-    //TODO: load pdf
-    //XXX pdfReader* reader = new pdfReader();
-    //XXX reader->load(fileName);
-
-}
-
 
 void MainWindow::on_action_New_triggered()
 {
