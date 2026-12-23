@@ -22,3 +22,17 @@ Priority:
 1. encoding.
 2. language from the setting.
 3. Closest book name to abbrevation.
+
+## File format
+The files are plain JSON (no comments) and are checked by the `AssetsTest`
+test suite.
+
+| Key | Meaning |
+|---|---|
+| `encoding`, `language`, `native`, `code` | Language of the file (`code` = file name) |
+| `dividers` | Separators. `verse` lists every accepted chapter/verse separator, the first one is used for output; `booknumber-after` follows the number of numbered books ("1. Kings") |
+| `format` | Number and alphabet systems. `booknumber` lists the accepted systems for numbered books (`arabic`, `roman`); `book` is not the encoding but the alphabet system of the book names (`latin`, `hebrew`, `arabic`, …); `book-after` follows an abbreviated book name |
+| `multiples` | Separators for several verses (`verse`), several chapters (`chapter`), ranges (`range`) and the end of a reference (`end`) |
+| `arrangement` | Order of the parts of a reference |
+| `names` | Book name → list of accepted names and abbreviations |
+| `groups` | Named groups of books (Torah, Gospels, …) → list of book names |
