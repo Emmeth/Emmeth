@@ -287,3 +287,51 @@ $RECYCLE.BIN/
 # Exclude build folder
 builds/
 
+# Build directories
+/build/
+/builds/
+/build-*/
+/cmake-build-*/
+/out/
+/dist/
+
+# Qt Creator
+*.pro.user
+*.pro.user.*
+CMakeLists.txt.user
+.qtcreator/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+
+# Compiled objects
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.app/
+*.dmg
+*.msi
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python tools
+__pycache__/
+.venv/
+.ipynb_checkpoints/

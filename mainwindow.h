@@ -13,6 +13,14 @@
 #include <QStandardPaths>
 #include <QWidget>
 #include <QMdiSubWindow>
+#include <QToolButton>
+#include <QPointer>
+#include "defaultbiblesettings.h"
+
+class TextEditor;
+class BibleWindow;
+class ZoomController;
+class QLabel;
 
 namespace Ui {
 class MainWindow;
@@ -27,12 +35,17 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
+    /** Opens a resource in a new bible MDI window. */
+    BibleWindow *openBible(const BibleResource &resource, const QString &bookKey = QString());
+    /** Opens a bible XML file (registered or not) in a new window. */
+    BibleWindow *openBibleFile(const QString &fileName);
+
     /**
      * @brief
      *
      * @param parent
      */
-    explicit MainWindow(QWidget *parent = 0);
+    explicit MainWindow(QWidget *parent = nullptr);
     /**
      * @brief
      *
@@ -57,6 +70,8 @@ private slots:
      *
      */
     void on_actionOpen_triggered();
+    void on_actionSave_triggered();
+    void on_actionSave_As_triggered();
     /**
      * @brief
      *
@@ -146,28 +161,12 @@ private slots:
      * @brief
      *
      */
-    void bookNameChanged();
-    /**
-     * @brief
-     *
-     */
     void on_actionWLC_triggered();
     /**
      * @brief
      *
      */
-    void on_action_cmbVerse_triggered();
-    /**
-     * @brief
-     *
-     */
-    void on_action_cmbChapter_triggered();
-    /**
-     * @brief
-     *
-     */
     void on_action_New_triggered();
-    void defaultBook(QString book);
 
     void cut();
     void copy();
@@ -179,10 +178,12 @@ private:
     QString fileSaveName; /** The name of the file to be saved. */
     QMdiArea *mdiArea; /**< TODO: describe */
     QGridLayout *gridLayout; /**< TODO: describe */
-    QComboBox *cmbBook; /**< TODO: describe */
-    QComboBox *cmbChapter; /**< TODO: describe */
-    QComboBox *cmbVerse; /**< TODO: describe */
-    QTextEdit *textEdit; /**< TODO: describe */
+    QMenu *menuBibles = nullptr; /**< Library > Bibles, built from the registry */
+    QMenu *menuDefaultBibles = nullptr; /**< Configured default bibles */
+    QAction *actionOpenDefaultBible = nullptr;
+    QToolButton *bibleToolButton = nullptr;
+    QLabel *zoomLabel = nullptr;
+    QPointer<ZoomController> zoomSource;
     QString book; /**< TODO: describe */
     QString library; /**< TODO: describe */
     QString libraryDirectory; /**< TODO: describe */
@@ -192,20 +193,12 @@ private:
     QHBoxLayout *hBoxLayoutTextedit; /**< TODO: describe */
     QFile file; /**< TODO: describe */
     QString fileName; /** The name of the file to be loaded. */
-    QString bookName;
-    QFont font; /* Main font */
 
     /**
      * @brief
      *
      */
     void imageLabel();
-    /**
-     * @brief
-     *
-     * @param string
-     */
-    void display(QString string);
     /**
      * @brief
      *
@@ -245,7 +238,7 @@ private:
      *
      * @param content
      */
-    void createMdiArea(QString content);
+
     /**
      * @brief
      *
@@ -271,12 +264,12 @@ private:
      * @brief
      *
      */
-    void createSearchArea();
+
     /**
      * @brief
      *
      */
-    void getBookNames();
+
     /**
      * @brief
      *
@@ -286,7 +279,7 @@ private:
      * @brief
      *
      */
-    void changeBook();
+
     /**
      * @brief
      *
@@ -296,7 +289,7 @@ private:
      * @brief
      *
      */
-    void changeChapter();
+
     /**
      * @brief
      *
@@ -320,9 +313,30 @@ private:
      * @return QStringList
      */
     QStringList openFilesDialog();
-    void changeVerse();
-    void textScrolled();
-    void showContextMenu(const QPoint &pt);
+
+    /** Shows the resource selection and opens the chosen bible. */
+    BibleWindow *chooseAndOpenBible(bool offerDefault = false);
+    /** Opens the default bible of a role or offers the selection. */
+    BibleWindow *openDefaultBible(DefaultBibleSettings::Role role);
+    BibleWindow *activeBibleWindow() const;
+    void openStartupBible();
+    void rebuildBibleMenu();
+    void showBibleSettings();
+    /** Toolbar button (MenuButtonPopup) and menu entries for bibles. */
+    void createBibleActions();
+    void rebuildDefaultBiblesMenu();
+    /** Zoom of the active MDI window (nullptr if it has none). */
+    ZoomController *activeZoom() const;
+    void activeWindowChanged();
+    void updateZoomIndicator();
+
+    /** Editor of the active MDI window, or nullptr. */
+    TextEditor *activeTextEditor() const;
+    /** Text view of the active window (editor or bible view). */
+    QTextEdit *activeTextView() const;
+    TextEditor *createEditorWindow();
+    /** Opens an HTML or TXT document in a new (or the existing) editor window. */
+    TextEditor *openDocument(const QString &fileName);
 };
 
 #endif // MAINWINDOW_H

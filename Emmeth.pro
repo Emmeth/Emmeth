@@ -35,7 +35,7 @@ SOURCES += main.cpp\
     jsonparser.cpp \
     settingsdialog.cpp \
     logindialog.cpp \
-    pdfreader.cpp \
+    #pdfreader.cpp \
     library.cpp \
     texteditor.cpp \
     sqldatabase.cpp \
@@ -76,7 +76,7 @@ HEADERS += \
     jsonparser.h \
     logindialog.h \
     mainwindow.h \
-    pdfreader.h \
+    #pdfreader.h \
     settingsdialog.h \
     xmlreader.h \
     library.h \
@@ -91,16 +91,17 @@ FORMS += \
     bookstore.ui
 
 #include the PDF-Writer Library (PDF Hummus)
-#TODO: include win 64 libraries
-win32:CONFIG(release, debug|release): LIBS += -L$$PWD/../libraries/PDF-Writer/PDFWriter/release/ -lPDFWriter
-else:win32:CONFIG(debug, debug|release): LIBS += -L$$PWD/../libraries/PDF-Writer/PDFWriter/debug/ -lPDFWriter
-else:unix: LIBS += -L$$PWD/../libraries/PDF-Writer/PDFWriter/ -lPDFWriter
 
-INCLUDEPATH += $$PWD/../libraries/PDF-Writer/PDFWriter
-DEPENDPATH += $$PWD/../libraries/PDF-Writer/PDFWriter
 
-win32-g++:CONFIG(release, debug|release): PRE_TARGETDEPS += $$PWD/../libraries/PDF-Writer/PDFWriter/release/libPDFWriter.a
-else:win32-g++:CONFIG(debug, debug|release): PRE_TARGETDEPS += $$PWD/../libraries/PDF-Writer/PDFWriter/debug/libPDFWriter.a
-else:win32:!win32-g++:CONFIG(release, debug|release): PRE_TARGETDEPS += $$PWD/../libraries/PDF-Writer/PDFWriter/release/PDFWriter.lib
-else:win32:!win32-g++:CONFIG(debug, debug|release): PRE_TARGETDEPS += $$PWD/../libraries/PDF-Writer/PDFWriter/debug/PDFWriter.lib
-else:unix: PRE_TARGETDEPS += $$PWD/../libraries/PDF-Writer/PDFWriter/libPDFWriter.a
+#win32:CONFIG(release, debug|release): LIBS += -L$$PWD/../libraries/build-PDF-Writer-GCC_64bit-Vorgabe/PDFWriter/release/ -lPDFWriter
+#else:win32:CONFIG(debug, debug|release): LIBS += -L$$PWD/../libraries/build-PDF-Writer-GCC_64bit-Vorgabe/PDFWriter/debug/ -lPDFWriter
+#else:unix: LIBS += -L$$PWD/../libraries/build-PDF-Writer-GCC_64bit-Vorgabe/PDFWriter/ -lPDFWriter
+
+#INCLUDEPATH += $$PWD/../libraries/PDF-Writer/PDFWriter
+#DEPENDPATH += $$PWD/../libraries/PDF-Writer/PDFWriter
+
+#win32-g++:CONFIG(release, debug|release): PRE_TARGETDEPS += $$PWD/../libraries/build-PDF-Writer-GCC_64bit-Vorgabe/PDFWriter/release/libPDFWriter.a
+#else:win32-g++:CONFIG(debug, debug|release): PRE_TARGETDEPS += $$PWD/../libraries/build-PDF-Writer-GCC_64bit-Vorgabe/PDFWriter/debug/libPDFWriter.a
+#else:win32:!win32-g++:CONFIG(release, debug|release): PRE_TARGETDEPS += $$PWD/../libraries/build-PDF-Writer-GCC_64bit-Vorgabe/PDFWriter/release/PDFWriter.lib
+#else:win32:!win32-g++:CONFIG(debug, debug|release): PRE_TARGETDEPS += $$PWD/../libraries/build-PDF-Writer-GCC_64bit-Vorgabe/PDFWriter/debug/PDFWriter.lib
+#else:unix: PRE_TARGETDEPS += $$PWD/../libraries/build-PDF-Writer-GCC_64bit-Vorgabe/PDFWriter/libPDFWriter.a

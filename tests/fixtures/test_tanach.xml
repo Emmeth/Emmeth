@@ -1,0 +1,56 @@
+<?xml version = "1.0" encoding="UTF-8"?>
+<Tanach>
+<teiHeader>
+  <fileDesc>
+    <titleStmt>
+      <title level="s"  type="uniform">Tanach</title>
+      <title level="a"  type="main">Genesis</title>
+      <title level="a"  type="mainhebrew">בראשית</title>
+      <title level="a"  type="filename">Genesis</title>
+    </titleStmt>
+  </fileDesc>
+</teiHeader>
+<tanach>
+  <book>
+    <names>
+      <name>Genesis</name>
+      <abbrev>Gen</abbrev>
+      <number>1</number>
+      <filename>Genesis</filename>
+      <hebrewname>בראשית</hebrewname>
+    </names>
+    <c n="1">
+      <v n="1">
+        <w>בְּ/רֵאשִׁ֖ית</w>
+        <w>בָּרָ֣א</w>
+        <w>אֱלֹהִ֑ים</w>
+      </v>
+      <v n="2">
+        <w>וְ/הָ/אָ֗רֶץ</w>
+        <w>הָיְתָ֥ה</w>
+        <w>תֹ֙הוּ֙</w>
+      </v>
+      <v n="3">
+        <w>וַ/יֹּ֥אמֶר</w>
+        <w>אֱלֹהִ֖ים</w>
+        <pe/>
+      </v>
+    </c>
+    <c n="2">
+      <v n="1">
+        <w>וַ/יְכֻלּ֛וּ</w>
+        <w>הַ/שָּׁמַ֥יִם</w>
+      </v>
+      <v n="2">
+        <w>וַ/יְכַ֤ל</w>
+        <w>אֱלֹהִים֙</w>
+      </v>
+      <v n="3">
+        <w>וַ/יְבָ֤רֶךְ</w>
+        <w>אֱלֹהִים֙</w>
+        <samekh/>
+      </v>
+    </c>
+  </book>
+</tanach>
+</Tanach>

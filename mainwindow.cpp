@@ -15,7 +15,7 @@
 #include "xmlreader.h"
 #include "aboutDialog.h"
 #include "texteditor.h"
-#include "pdfreader.h"
+// #include "pdfreader.h"
 
 #include <QMessageBox>
 #include <QtCore>
@@ -41,7 +41,7 @@
 #include <QGridLayout>
 #include <QMdiArea>
 #include <QMdiSubWindow>
-#include <jsonparser.h>
+#include "jsonparser.h"
 #include <QtPrintSupport/QPrinter>
 #include <QtPrintSupport/QPrintDialog>
 #include <QtPrintSupport/QPageSetupDialog>
@@ -50,11 +50,25 @@
 #include <QTextStream>
 #include <QSplashScreen>
 #include <QTimer>
-#include <settingsdialog.h>
-#include <logindialog.h>
+#include "settingsdialog.h"
+#include "logindialog.h"
 #include <QDir>
 #include <QAction>
+#include <QActionGroup>
+#include <QSaveFile>
+#include <QSettings>
+#include <QStringConverter>
 #include <QTextEdit>
+#include "thememanager.h"
+#include "pathmanager.h"
+#include "documentio.h"
+#include "biblewindow.h"
+#include "printdialog.h"
+#include "biblechooserdialog.h"
+#include "defaultbiblesettings.h"
+#include "resourceregistry.h"
+#include "iconmanager.h"
+#include "zoomcontroller.h"
 
 /**
  * @desc construtor
@@ -74,17 +88,92 @@ MainWindow::MainWindow(QWidget *parent) :
 
     setCentralWidget(mdiArea);
     mdiArea->show();
+
+    QMenu *menuTheme = new QMenu(tr("&Theme"), this);
+    menuBar()->addMenu(menuTheme);
+    auto *themeGroup = new QActionGroup(this);
+    QAction *lightAction = menuTheme->addAction(tr("&Light"));
+    QAction *darkAction = menuTheme->addAction(tr("&Dark"));
+    QAction *systemAction = menuTheme->addAction(tr("&System"));
+    lightAction->setCheckable(true);
+    darkAction->setCheckable(true);
+    systemAction->setCheckable(true);
+    themeGroup->addAction(lightAction);
+    themeGroup->addAction(darkAction);
+    themeGroup->addAction(systemAction);
+    auto *tm = ThemeManager::instance();
+    if(tm){
+        auto updateChecked = [=](ThemeManager::Theme t){
+            lightAction->setChecked(t == ThemeManager::Light);
+            darkAction->setChecked(t == ThemeManager::Dark);
+            systemAction->setChecked(t == ThemeManager::System);
+        };
+        updateChecked(tm->currentTheme());
+        connect(lightAction, &QAction::triggered, [=]{ tm->setTheme(ThemeManager::Light); tm->saveToSettings(); });
+        connect(darkAction, &QAction::triggered, [=]{ tm->setTheme(ThemeManager::Dark); tm->saveToSettings(); });
+        connect(systemAction, &QAction::triggered, [=]{ tm->setTheme(ThemeManager::System); tm->saveToSettings(); });
+        connect(tm, &ThemeManager::themeChanged, updateChecked);
+    }
+
+    // Lucide SVG icons, tinted with the active palette. They are
+    // refreshed whenever the theme or the system color scheme changes.
+    IconManager *icons = IconManager::instance();
+    const QList<QPair<QAction *, const char *>> iconBindings = {
+        {ui->actionOpen, "folder-open"}, {ui->actionNew, "file-plus"},
+        {ui->action_New, "file-plus"}, {ui->actionSave, "save"},
+        {ui->actionPrint, "printer"}, {ui->actionCopy, "copy"},
+        {ui->actionCut, "scissors"}, {ui->actionPaste, "clipboard-paste"},
+        {ui->actionUndo, "undo-2"}, {ui->actionRedo, "redo-2"},
+        {ui->actionZoomIn, "zoom-in"}, {ui->actionZoomOut, "zoom-out"},
+        {ui->actionZoomOriginal, "search"}, {ui->action_Settings, "settings"}
+    };
+    for(const auto &binding : iconBindings)
+        icons->bind(binding.first, QString::fromLatin1(binding.second));
+    ui->actionPrint->setText(tr("&Print / Export\u2026"));
+    ui->actionPrint->setToolTip(tr("Print, save as PDF/Word/RTF/HTML/text, copy or send to Word"));
+    if(ui->actionPrint->shortcut().isEmpty())
+        ui->actionPrint->setShortcut(QKeySequence::Print);
+    ui->toolBar->setIconSize(QSize(IconManager::toolbarIconSize(), IconManager::toolbarIconSize()));
+    if(auto *tm = ThemeManager::instance())
+        connect(tm, &ThemeManager::colorSchemeApplied, icons, &IconManager::refresh);
+
+    // Bibles are managed by the resource registry.
+    connect(ResourceRegistry::instance(), &ResourceRegistry::resourcesChanged,
+            this, &MainWindow::rebuildBibleMenu);
+    createBibleActions();
     addBooksToMenuBar();
 
-    //set additional information for the application.
-    QApplication::setApplicationName("Emmeth");
-    QApplication::setOrganizationDomain("emmeth.org");
-    //QApplication::setOrganizationName("Emmeth"); //not needed for now, changes the libary path
-    QApplication::setApplicationVersion("0.1");
+    // Edit actions always act on the active MDI window.
+    connect(ui->actionCut, &QAction::triggered, this, &MainWindow::cut);
+    connect(ui->actionCopy, &QAction::triggered, this, &MainWindow::copy);
+    connect(ui->actionPaste, &QAction::triggered, this, &MainWindow::paste);
+    connect(ui->actionUndo, &QAction::triggered, this, [this]{
+        if(QTextEdit *view = activeTextView()) view->undo();
+    });
+    connect(ui->actionRedo, &QAction::triggered, this, [this]{
+        if(QTextEdit *view = activeTextView()) view->redo();
+    });
 
-    //set default shortcuts
-    QShortcut *shortcutCopy = new QShortcut(QKeySequence("Ctrl+Ü"), this);
-    QObject::connect(shortcutCopy, SIGNAL(activated()), this, SLOT(copy()));
+    // Zoom: per window state, actions act on the active MDI window.
+    ui->actionZoomIn->setShortcuts({QKeySequence::ZoomIn, QKeySequence(Qt::CTRL | Qt::Key_Equal)});
+    ui->actionZoomOut->setShortcuts(QKeySequence::ZoomOut);
+    ui->actionZoomOriginal->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
+    ui->actionZoomIn->setText(tr("Zoom &In"));
+    ui->actionZoomOut->setText(tr("Zoom &Out"));
+    ui->actionZoomOriginal->setText(tr("&Reset Zoom"));
+    ui->actionZoomOriginal->setToolTip(tr("Reset zoom to 100%"));
+    zoomLabel = new QLabel(this);
+    zoomLabel->setObjectName("zoomLabel");
+    statusBar()->addPermanentWidget(zoomLabel);
+    connect(mdiArea, &QMdiArea::subWindowActivated, this, &MainWindow::activeWindowChanged);
+    activeWindowChanged();
+
+    QSettings settings;
+    restoreGeometry(settings.value("window/geometry").toByteArray());
+    restoreState(settings.value("window/state").toByteArray());
+
+    // Optional: default bible / last passage after the window is shown.
+    QTimer::singleShot(0, this, &MainWindow::openStartupBible);
 }
 
 /**
@@ -97,6 +186,16 @@ MainWindow::~MainWindow()
 {
     //destroy the user interface.
     delete ui;
+}
+
+void MainWindow::on_actionSave_triggered()
+{
+    save(QString());
+}
+
+void MainWindow::on_actionSave_As_triggered()
+{
+    saveAs();
 }
 
 /**
@@ -135,31 +234,12 @@ void MainWindow::openFile()
 
 
 QString MainWindow::openFileDialog(){
-    //creates a file dialog to open files
-
-    QFileDialog dialog(this);
-    dialog.setViewMode(QFileDialog::Detail);
-    QString fileName = dialog.getOpenFileName(this,
-                                              tr("Load file"),
-                                              "../../",
-                                              tr("Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;TXT Files (*.txt);;HTML Files (*.htm *.html)"));
-
-    if(!fileName.isEmpty()){
-        return fileName;
-    }else {
-        //returns an error
-        // TODO: no need for an errror, if the dialog is cancelled.
-
-        QMessageBox messageBox;
-        messageBox.critical(this,
-                            tr("Error"),
-                            tr("Could not open file"),
-                            QMessageBox::Ok);
-        messageBox.exec();
-
-        //TODO: throw an execption and continue without drawing a new mdiArea
-    return 0;
-    }
+    QString fileName = QFileDialog::getOpenFileName(this,
+        tr("Load file"),
+        PathManager::lastDirectory(PathManager::Role::DocumentOpen),
+        tr("Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;TXT Files (*.txt);;HTML Files (*.htm *.html)"));
+    PathManager::rememberFile(PathManager::Role::DocumentOpen, fileName);
+    return fileName;
 }
 
 /**
@@ -174,10 +254,11 @@ QStringList MainWindow::openFilesDialog(){
     QFileDialog dialog(this);
     QStringList fileNames = dialog.getOpenFileNames(this,
                                                     tr("Load files"),
-                                                    "../../",
+                                                    PathManager::lastDirectory(PathManager::Role::DocumentOpen),
                                                     tr("Emmeth Files (*.emt);; XML Files (*.xml);; PDF Files (*.pdf);; TXT Files (*.txt);; HTML Files (*.html *.htm"));
 
     if(!fileNames.isEmpty()){
+        PathManager::rememberFile(PathManager::Role::DocumentOpen, fileNames.first());
         return fileNames;
         //TODO: iterate through the filenames and open multiple mdiAreas
 
@@ -198,55 +279,95 @@ QStringList MainWindow::openFilesDialog(){
 
 bool MainWindow::save(QString fileName)
 {
-    //saves a file
-
-    if(fileSaveName.isEmpty())
-        saveAs();               //calls opens save file dialog, if the name is empty.
-
-    QFile file(fileName);
-    try{
-        file.open(QIODevice::WriteOnly);
-        QDataStream out(&file);
-        file.close();
-        qDebug() << "File succesfull written";  //success
-    }catch(...){
-        qDebug() << "Error writing file";
-        return false;                           //throws the error
+    Q_UNUSED(fileName);
+    TextEditor *editor = activeTextEditor();
+    if(!editor){
+        statusBar()->showMessage(tr("The active window is not an editable document."), 3000);
+        return false;
     }
-
-    //TODO: determine the file type
-
-    //TODO: save according to type
+    if(!editor->save())
+        return false;
+    statusBar()->showMessage(tr("File saved"), 3000);
     return true;
 }
 
 /**
- * @desc Save a file under a name.
- * creates a dialog.
+ * @desc Save the active document under a new name.
  *
  * @brief MainWindow::saveAs
  * @return
  */
 
 bool MainWindow::saveAs() {
-    QString fileSaveName = QFileDialog::getSaveFileName(this,
-                                                        tr("Save as"),
-                                                        QString(),
-                                                        tr("TXT files (*.txt);; RTF files (*.rtf);; ODT files (*.odt);;HTML Files (*.htm *.html);;All Files (*)"));
+    TextEditor *editor = activeTextEditor();
+    if(!editor){
+        statusBar()->showMessage(tr("The active window is not an editable document."), 3000);
+        return false;
+    }
+    if(!editor->saveAs())
+        return false;
+    statusBar()->showMessage(tr("File saved"), 3000);
+    return true;
+}
 
-    if (fileSaveName.isEmpty())
-        return false;                       //throw an exceoption if the file name is empty
+TextEditor *MainWindow::activeTextEditor() const
+{
+    QMdiSubWindow *window = mdiArea ? mdiArea->currentSubWindow() : nullptr;
+    return window ? qobject_cast<TextEditor *>(window->widget()) : nullptr;
+}
 
-    if (! (fileSaveName.endsWith(".txt", Qt::CaseInsensitive)
-           || fileSaveName.endsWith(".rtf", Qt::CaseInsensitive)
-           || fileSaveName.endsWith(".odt", Qt::CaseInsensitive)
-           || fileSaveName.endsWith(".htm", Qt::CaseInsensitive)
-           || fileSaveName.endsWith(".html", Qt::CaseInsensitive)) )
+QTextEdit *MainWindow::activeTextView() const
+{
+    if(TextEditor *editor = activeTextEditor())
+        return editor->editor();
+    if(BibleWindow *bible = activeBibleWindow())
+        return bible->textView();
+    return nullptr;
+}
 
-        fileSaveName += ".txt"; // default
+BibleWindow *MainWindow::activeBibleWindow() const
+{
+    QMdiSubWindow *window = mdiArea ? mdiArea->currentSubWindow() : nullptr;
+    return window ? qobject_cast<BibleWindow *>(window->widget()) : nullptr;
+}
 
-    bool result = save(fileSaveName);       //saves the file
-    return result;
+TextEditor *MainWindow::createEditorWindow()
+{
+    auto *editor = new TextEditor;
+    auto *window = mdiArea->addSubWindow(editor);
+    window->setWindowIcon(QIcon(":/faenza/mimetypes/24/assets/icons/faenza/mimetypes/24/application-text.png"));
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    window->setMinimumSize(300, 300);
+    window->show();
+    return editor;
+}
+
+TextEditor *MainWindow::openDocument(const QString &fileName)
+{
+    const QString absolute = QFileInfo(fileName).absoluteFilePath();
+
+    // Activate an already open window instead of loading twice.
+    const QList<QMdiSubWindow *> windows = mdiArea->subWindowList();
+    for(QMdiSubWindow *window : windows){
+        auto *editor = qobject_cast<TextEditor *>(window->widget());
+        if(editor && !editor->currentFile().isEmpty()
+           && QFileInfo(editor->currentFile()) == QFileInfo(absolute)){
+            mdiArea->setActiveSubWindow(window);
+            return editor;
+        }
+    }
+
+    TextEditor *editor = createEditorWindow();
+    QString error;
+    if(!editor->loadFile(absolute, &error)){
+        if(auto *window = qobject_cast<QMdiSubWindow *>(editor->parentWidget()))
+            window->close();
+        QMessageBox::warning(this, tr("Error"),
+            tr("Cannot open file %1:\n%2").arg(QDir::toNativeSeparators(absolute), error));
+        return nullptr;
+    }
+    statusBar()->showMessage(tr("Opened %1").arg(QFileInfo(absolute).fileName()), 3000);
+    return editor;
 }
 /**
  * @desc opens the about window
@@ -286,18 +407,17 @@ void MainWindow::loadFile(QString fileName, bool newFile)
     //get File ending info
     QFileInfo fi(fileName);
     QString base = fi.completeBaseName();       //file name without memory address
-    QString ending = fi.completeSuffix();       //only ending of the file name
+    QString ending = fi.suffix().toLower();     //only the last suffix, e.g. "html"
     //qDebug() << fi(fileName);
     qDebug() << "base: " + base;
     qDebug() << "ending: " + ending;
 
     // open according to the ending
     // TODO change to switch
-    if(ending == "pdf"){    //load reader classes and render by the reader.
-        //construct new window and menu for pdf
-        addPdf(fileName);
-
-
+    if(ending == "pdf"){
+        QMessageBox::information(this, tr("PDF"),
+            tr("PDF documents are not supported in this build."));
+        return;
     }
 
     /***************************************************
@@ -306,65 +426,12 @@ void MainWindow::loadFile(QString fileName, bool newFile)
      */
 
     if(ending == "xml"){
-        // opening xml file
-        // same as emmeth file (.emt)
-
-        qDebug() << "reading xml file.";
-        statusBar()->showMessage("opening document", 3000);
-        qDebug() << fileName;
-        //read the content and more
-        xmlReader *reader = new xmlReader();
-        QString result = reader->load(fileName);
-
-        // If the file returns nothing,
-        // don't continue.
-        if(result != NULL){
-            QStringList Verses = reader->readChapterVerses(fileName);
-            bookName = reader->readBookTitle(fileName);
-
-            // build UI
-            //XXX if(newFile == true){
-            createMdiArea(result);
-            //XXX }
-
-            // add book name, chapter and verses
-            // exception handler for if bookname is not found.
-            if(!bookName.isEmpty()){
-                qDebug() << cmbBook->findText(bookName);
-                cmbBook->setCurrentIndex(cmbBook->findText(bookName));
-                //XXX cmbBook->addItem(bookName);
-                for(int i = 1; i <= Verses.count(); i++){
-                    cmbChapter->addItem(QString::number(i));
-                }
-                for(int i = 1; i <= Verses[0].toInt(); i++){
-                    cmbVerse->addItem(QString::number(i));
-                }
-            }
-        }else {
-           QErrorMessage *errorMessage = new QErrorMessage(this);
-           errorMessage->showMessage(QString("Could not open file"));
-        }
-
-
+        openBibleFile(fileName);
     }
 
-    if(ending == "txt"){
-        //read a txt file
-
-        qDebug() << "reading txt file";
-        createMdiArea(fileName);
-
-        //uses texteditor object
-        //TODO: change the textedit
-        //XXX texteditor text;
-        //XXX QString content;
-        //XXX content = text.read(fileName);
-        //FIXME
-        //TextEditor *textEditor =;
-    }
-
-    if((ending == "html")||(ending == "html")){
-
+    // HTML is rendered with setHtml(), plain text with setPlainText().
+    if(DocumentIO::isEditableDocument(fileName)){
+        openDocument(fileName);
     }
 }
 
@@ -402,11 +469,21 @@ void MainWindow::on_actionQuit_triggered()
  */
 
 void MainWindow::closeEvent(QCloseEvent *event){
-    //close all child Dialogs.
+    // Every editor asks for its own unsaved changes (TextEditor::closeEvent).
+    mdiArea->closeAllSubWindows();
+    if(!mdiArea->subWindowList().isEmpty()){
+        event->ignore();
+        return;
+    }
+    QSettings settings;
+    settings.setValue("window/geometry", saveGeometry());
+    settings.setValue("window/state", saveState());
+
     QList<QDialog *> allDialogs = findChildren<QDialog *>();
     for(int i = 0; i < allDialogs.size(); ++i) {
         allDialogs.at(i)->close();
     }
+    event->accept();
 }
 
 /**
@@ -440,172 +517,6 @@ void MainWindow::on_actionAbout_triggered()
 }
 
 /**
- * @desc  used to display mdiArea
- *
- * @brief MainWindow::display
- * @param string
- */
-void MainWindow::display(QString string){
-
-    //TODO: delete
-    createMdiArea("");
-
-}
-
-/**
- * @desc  create an MdiArea.
- * @brief MainWindow::createMdiArea
- * @param content
- */
-
-void MainWindow::createMdiArea(QString content){
-    //creates the MdiArea
-
-    //Widget als central widget
-    QWidget *widget = new QWidget();
-    //create mdiSubWindow
-    //XXX subWindow = new QMdiSubWindow(mdiArea);
-    QWidget *subWindow = new QWidget(this);
-    gridLayout = new QGridLayout();
-    gridLayout->setColumnStretch(0,1);
-    gridLayout->setOriginCorner(Qt::TopRightCorner);
-
-    //create the search bar.
-    createSearchArea();
-
-    //create Textedit
-    textEdit = new QTextEdit(subWindow);
-    textEdit->setText(content);
-    textEdit->setReadOnly(true);
-
-    //TODO: set background color in the settings.
-    //set background color
-    QColor color;
-    color.setRgb(236,240,241);
-    QPalette palette = textEdit->palette();
-    palette.setColor(QPalette::Base, color);
-    textEdit->setPalette(palette);
-
-    //create context menu
-    textEdit->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(textEdit,
-            SIGNAL(customContextMenuRequest(const QPoint&)),
-            this,
-            SLOT(showContextMenu(const QPoint &)));
-
-    //Align scrollbar to the left for Hebrew
-    textEdit->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    QScrollBar* scrollBar = textEdit->verticalScrollBar();
-    gridLayout->addWidget(scrollBar,1,1);
-
-    //TODO: set font in the settings.
-    QFont fontHebrew = QFont("SBL Hebrew");
-    QFont fontGreek = QFont("SBL Greek");
-    QFont fontLatin = QFont("Roboto");
-    QFont fontArabic = QFont("Traditional Arabic");
-    QFont fontSyriac = QFont("Estrangelo (V1.1) Standard");
-    QString languageFamily; //FIXME: get the font from the settings.
-
-    font.setPixelSize(20); //FIXME
-    
-    if(languageFamily == "hebrew"){
-        textEdit->setFont(fontHebrew);
-    }
-    if(languageFamily == "greek"){
-        textEdit->setFont(fontGreek);
-    }
-    if(languageFamily == "latin"){
-        textEdit->setFont(fontLatin);
-    }
-    if(languageFamily == "arabic"){
-        textEdit->setFont(fontArabic);
-    }
-    if(languageFamily == "syriac"){
-        textEdit->setFont(fontSyriac);
-    }
-
-
-    //mdiSubWindow->setWindowTitle(fileName);
-    subWindow->setWindowIcon(QIcon(":/appicon/assets/icons/24.png"));
-    subWindow->setWindowState(Qt::WindowNoState);
-    subWindow->setAttribute(Qt::WA_DeleteOnClose);
-    //mdiSubWindow->setLayout();
-
-    //XXX mdiArea->addSubWindow(subWindow);
-    gridLayout->addWidget(textEdit,1,0);
-
-    widget->setLayout(gridLayout);
-    widget->setParent(this);
-    widget->setMinimumSize(300,300);
-    widget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    widget->setWindowFlags(Qt::Window);
-    widget->show();
-
-    //XXX subWindow->setLayout(gridLayout);
-
-    //XXX setCentralWidget(widget);
-    //XXX subWindow->setMinimumSize(300,300);
-    //XXX subWindow->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    
-    
-    //add copy and paste connectors
-    connect(ui->actionCut, SIGNAL(triggered),this, SLOT(cut()));
-    connect(ui->actionCopy, SIGNAL(triggered),this, SLOT(copy()));
-    connect(ui->actionPaste, SIGNAL(triggered),this, SLOT(paste()));
-
-    //XXX subWindow->show();
-
-}
-
-/**
- * @desc  Create a new search Area
- * Should run on default.
- * @brief MainWindow::createNewSearchArea
- */
-
-void MainWindow::createSearchArea(){
-    //creates the search bar on top of the mdiSubWindow
-    //below there nees to the be the text edit
-
-    QHBoxLayout *hBoxLayout = new QHBoxLayout();
-
-    QPushButton *btnSearch = new QPushButton("&Search");
-    btnSearch->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/find.png"));
-    QComboBox *cmbSearch = new QComboBox();
-    cmbSearch->setEditable(true);
-    cmbSearch->setMinimumContentsLength(30);
-    cmbBook = new QComboBox();
-    cmbChapter = new QComboBox();
-    cmbVerse = new QComboBox();
-
-    cmbSearch->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    cmbBook->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    cmbChapter->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    cmbVerse->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    QSpacerItem *spacerItem = new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum);
-
-    //hboxlayout
-    hBoxLayout->addWidget(cmbSearch);
-    hBoxLayout->addWidget(btnSearch);
-    hBoxLayout->addWidget(cmbBook);
-    hBoxLayout->addWidget(cmbChapter);
-    hBoxLayout->addWidget(cmbVerse);
-    hBoxLayout->addSpacerItem(spacerItem);
-
-    gridLayout->addLayout(hBoxLayout,0,0);
-
-    //add the book Names
-    getBookNames();
-
-    //add slots
-    //FIXME: these slots are conditional and trigger an error on compiling.
-    QObject::connect(cmbBook, SIGNAL(currentIndexChanged(int)), this, SLOT(bookNameChanged()));
-    QObject::connect(cmbChapter, SIGNAL(currentIndexChanged(int)), this, SLOT(on_action_cmbChapter_triggered()));
-    QObject::connect(cmbVerse, SIGNAL(currentIndexChanged(int)),this, SLOT(on_action_cmbVerse_triggered()));
-
-
-}
-/**
  * @desc Button for a new text file pressed.
  *
  * @brief MainWindow::on_actionNew_triggered
@@ -623,29 +534,8 @@ void MainWindow::on_actionNew_triggered()
  */
 
 void MainWindow::fileNew() {
-    //creates a new file in an mdiArea.
-    //create new mdiSubWindow
-    //Widget als central widget
-    widget = new QWidget();
-
-    //create mdiSubWindow
-    mdiSubWindow = new QMdiSubWindow(mdiArea);
-
-    mdiSubWindow->setWindowIcon(QIcon(":/faenza/mimetypes/24/assets/icons/faenza/mimetypes/24/application-text.png"));
-
-    //add textedit
-    TextEditor* textEdit = new TextEditor(this);
-
-    //add to the mdisubwindow
-    mdiSubWindow->setWidget(textEdit);
-
-    //subwindow attributes
-    mdiSubWindow->setWindowState(Qt::WindowNoState);
-    mdiSubWindow->setAttribute(Qt::WA_DeleteOnClose);
-    mdiSubWindow->setMinimumSize(300,300);
-
-    mdiArea->addSubWindow(mdiSubWindow);
-    mdiSubWindow->show();
+    TextEditor *editor = createEditorWindow();
+    editor->editor()->setFocus();
 }
 
 /**
@@ -653,7 +543,24 @@ void MainWindow::fileNew() {
  * @brief MainWindow::on_actionPrint_triggered
  */
 void MainWindow::on_actionPrint_triggered(){
-    //TODO: print
+    PrintDialog *dialog = nullptr;
+    if(BibleWindow *bible = activeBibleWindow()){
+        dialog = new PrintDialog(bible, this);
+    } else if(TextEditor *editor = activeTextEditor()){
+        const QTextCursor cursor = editor->editor()->textCursor();
+        QString title = editor->currentFile().isEmpty()
+            ? editor->windowTitle().remove(QStringLiteral("[*]"))
+            : QFileInfo(editor->currentFile()).fileName();
+        dialog = new PrintDialog(editor->editor()->document(), title,
+                                 cursor.hasSelection() ? cursor.selectionStart() : -1,
+                                 cursor.hasSelection() ? cursor.selectionEnd() : -1, this);
+    } else {
+        QMessageBox::information(this, tr("Print"),
+            tr("Open a bible or a document to print or export it."));
+        return;
+    }
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->open();     // window modal: the source stays unchanged while the dialog is open
 }
 /**
  * @desc Print file method
@@ -702,8 +609,13 @@ void MainWindow::on_action_Settings_triggered()
  */
 void MainWindow::settings()
 {
-    SettingsDialog *settings = new SettingsDialog(this);
-    //settings->show();
+    new SettingsDialog(this);   // shows itself, deleted on close
+}
+
+void MainWindow::showBibleSettings()
+{
+    auto *dialog = new SettingsDialog(this);
+    dialog->selectPage(SettingsDialog::BiblesPage);
 }
 
 /**
@@ -736,37 +648,30 @@ void MainWindow::loginDialogShow(){
 }
 
 /**
- * @desc Displays an info about the book.
+ * @desc Shows information about the resource of the active bible window.
  * @brief MainWindow::bookInfo
  */
 void MainWindow::bookInfo(){
-    QDialog *bookInfo = new QDialog();
-
-    //QLabel *label = new QLabel();
-    xmlReader *reader = new xmlReader();
-
-    //FIXME: OsX, Win, Linux
-    QString result = reader->loadInfo(QCoreApplication::applicationDirPath() + "\\library\\bibles\\tanach-xml\\Genesis.xml");
-    //label->setText(result);
-
-    textEdit->setText(result);
-    qDebug() << result;
-
-    gridLayout = new QGridLayout();
-    QPushButton *btnClose = new QPushButton();
-    btnClose->setText(tr("&Close"));
-
-    gridLayout->addWidget(textEdit);
-    gridLayout->addWidget(btnClose);
-
-    bookInfo->setLayout(gridLayout);
-    bookInfo->setMinimumSize(200,200);
-    bookInfo->setWindowTitle("Book Info");
-    bookInfo->setWindowIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/gtk-info.png"));
-    bookInfo->show();
-    bookInfo->raise();
-    QObject::connect(btnClose, SIGNAL(clicked(bool)),bookInfo, SLOT(close()));
-
+    BibleWindow *bible = activeBibleWindow();
+    if(!bible){
+        QMessageBox::information(this, tr("Book Info"),
+            tr("Open a bible window to see information about it."));
+        return;
+    }
+    const BibleResource resource = bible->resource();
+    QStringList testaments;
+    if(resource.oldTestament) testaments << tr("Old Testament");
+    if(resource.newTestament) testaments << tr("New Testament");
+    QMessageBox::information(this, tr("Book Info"),
+        tr("<b>%1</b><br/>Book: %2<br/>Language: %3<br/>Content: %4<br/>"
+           "Format: %5<br/>Identifier: %6<br/>Location: %7")
+            .arg(resource.displayName().toHtmlEscaped(),
+                 bible->currentBookName().toHtmlEscaped(),
+                 resource.languageName(),
+                 testaments.join(QStringLiteral(", ")),
+                 resource.format,
+                 resource.id.toHtmlEscaped(),
+                 QDir::toNativeSeparators(resource.path).toHtmlEscaped()));
 }
 
 void MainWindow::on_actionAbout_Book_triggered()
@@ -788,133 +693,55 @@ void MainWindow::on_action_Fullscreen_triggered()
 
 void MainWindow::on_action_Cascade_triggered()
 {
-    mdiArea->cascadeSubWindows();
+    if(mdiArea) mdiArea->cascadeSubWindows();
 }
 
 void MainWindow::on_action_Tile_triggered()
 {
-    mdiArea->tileSubWindows();
+    if(mdiArea) mdiArea->tileSubWindows();
 }
 
 void MainWindow::on_actionZoomIn_triggered()
 {
-    QFont font = textEdit->font();
-    int size = font.pointSize();
-    qDebug() << size;
-    font.setPointSize(size++);
-    textEdit->setFont(font);
+    if(ZoomController *zoom = activeZoom()) zoom->zoomIn();
 }
 
 void MainWindow::on_actionZoomOut_triggered()
 {
-    QFont font = textEdit->font();
-    int size = font.pointSize();
-    qDebug() << size;
-    size = size-1;
-    if(size <= 8){
-        size = 8;
-    }
-    font.setPointSize(size);
-    textEdit->setFont(font);
+    if(ZoomController *zoom = activeZoom()) zoom->zoomOut();
 }
 
 void MainWindow::on_actionZoomOriginal_triggered()
 {
-    QFont font = textEdit->font();
-    font.setPointSize(12);
-    textEdit->setFont(font);
+    if(ZoomController *zoom = activeZoom()) zoom->resetZoom();
 }
 
-void MainWindow::getBookNames()
-{   // adds the names of the bible books
-    //for WLC first
-    //TODO: what if the text does not contain all the bible books, like the WLC?
-
-    QStringList bookNames = (QStringList()
-                             << "Genesis"
-                             << "Exodus"
-                             << "Leviticus"
-                             << "Numbers"
-                             << "Deuteronomy"
-                             << "Joshua"
-                             << "Judges"
-                             << "Ruth"
-                             << "1 Samuel"
-                             << "2 Samuel"
-                             << "1 Kings"
-                             << "2 Kings"
-                             << "1 Chronicles"
-                             << "2 Chronicles"
-                             << "Ezra"
-                             << "Nehemiah"
-                             << "Esther"
-                             << "Job"
-                             << "Psalms"
-                             << "Proverbs"
-                             << "Ecclesiastes"
-                             << "Song of Solomon"
-                             << "Isaiah"
-                             << "Jeremiah"
-                             << "Lamentations"
-                             << "Ezekiel"
-                             << "Daniel"
-                             << "Hosea"
-                             << "Joel"
-                             << "Amos"
-                             << "Obadiah"
-                             << "Jonah"
-                             << "Micah"
-                             << "Nahum"
-                             << "Habakkuk"
-                             << "Zephaniah"
-                             << "Haggai"
-                             << "Zechariah"
-                             << "Malachi");
-
-    cmbBook->insertItems(0, bookNames);
+ZoomController *MainWindow::activeZoom() const
+{
+    QMdiSubWindow *window = mdiArea ? mdiArea->currentSubWindow() : nullptr;
+    return window ? ZoomController::forWidget(window->widget()) : nullptr;
 }
 
-void MainWindow::bookNameChanged(){
-    if(cmbBook->currentText()!= bookName){
-        qDebug() << "Book Index Changed: " + cmbBook->currentText();
-        qDebug() << "Book name:" + bookName;
-        changeBook();
-    }
+void MainWindow::activeWindowChanged()
+{
+    // Follow the zoom state of the active window only.
+    if(zoomSource)
+        disconnect(zoomSource, nullptr, this, nullptr);
+    zoomSource = activeZoom();
+    if(zoomSource)
+        connect(zoomSource, &ZoomController::zoomChanged, this, &MainWindow::updateZoomIndicator);
+    updateZoomIndicator();
 }
 
-void MainWindow::changeBook(){
-    //define path, used with
-    QStringList path = QStandardPaths::standardLocations(QStandardPaths::AppDataLocation);
-    bookName = cmbBook->currentText();
-    //check if number is at the beginning.
-    if(!bookName.isEmpty()){
-        if(bookName.at(1) == ("1" || "2")){
-            QString number = bookName.at(1);
-            bookName.remove(0,2);
-            bookName.append(" ");
-            bookName.append(number);
-        }
-        bookName.replace(" ", "_");
-        bookName.append(".xml");
-        //open file at in the right directory
-        qDebug() << "Path: " << path.first();
-        QString libraryPath = path.first();
-        libraryPath.append("\\library\\bibles\\tanach-xml\\");
-        QDir pathLibrary = libraryPath;
-        qDebug() << "libraryPath:" << libraryPath;
-        if(pathLibrary.exists())
-        {
-            //ApplicationPath/library/bibles/Translation/Name[_Number].xml
-            //FIXME: deactivated for testing
-            QString fileName = QString(libraryPath);
-            fileName.append(bookName);
-            loadFile(fileName);
-        }else{
-            qDebug() << "Cannot open path: " + QString(pathLibrary.path());
-        }
-    }else{
-        qDebug() << "Error reading book name.";
-    }
+void MainWindow::updateZoomIndicator()
+{
+    ZoomController *zoom = activeZoom();
+    const bool hasZoom = zoom != nullptr;
+    ui->actionZoomIn->setEnabled(hasZoom && zoom->zoom() < ZoomController::MaximumZoom);
+    ui->actionZoomOut->setEnabled(hasZoom && zoom->zoom() > ZoomController::MinimumZoom);
+    ui->actionZoomOriginal->setEnabled(hasZoom);
+    zoomLabel->setText(hasZoom ? tr("Zoom: %1%").arg(zoom->zoom()) : QString());
+    zoomLabel->setVisible(hasZoom);
 }
 
 void MainWindow::on_actionScripts_triggered()
@@ -953,134 +780,250 @@ void MainWindow::openBookMenu(){
 
 }
 
-void MainWindow::on_action_cmbChapter_triggered(){
-    //TODO: highlight it for 1 sec.
-    changeChapter();
-}
-
-void MainWindow::on_action_cmbVerse_triggered(){
-    //TODO: highlight it for 1 sec.
-    changeVerse();
-}
-
-void MainWindow::changeChapter(){
-    //changes the chapter
-    qDebug() << "Chapter index changed: " << cmbChapter->currentText();
-    textEdit->moveCursor(QTextCursor::Start);
-    QString text = "ch_" + cmbChapter->currentText();
-    qDebug() << "Chapter text: " << text;
-    textEdit->scrollToAnchor(text);
-}
-
-void MainWindow::changeVerse(){
-    //changes the verse
-
-    //FIXME: jumps back to chapter 1
-    qDebug() << "Verse index changed: " << cmbVerse->currentText();
-    textEdit->moveCursor(QTextCursor::Start);
-    QString text = "c" + cmbChapter->currentText() + "_v" + cmbVerse->currentText();
-    qDebug() << "Verse Text: " << text;
-    textEdit->scrollToAnchor(text);
-}
-
-void MainWindow::textScrolled(){
-    //calles when the the text is scrolled to update the book chapter and verses.
-
-}
-
 void MainWindow::addBooksToMenuBar(){
-    //add book to the menu Bar
-    //ToDO load lists from the downloaded book
-    //Create multideimensional array for the content
-    QStringList Categories;
-    Categories << "Bibles" << "Dictionaries" << "Lexicas" << "Maps" << "Other";
-    QStringList Languages;
-    Languages << "English" << "Hebrew" << "German" << "Greek" << "French" << "Spanish" << "Arabic";
-    Languages.sort();
-    QStringList hebrewBibles;
-    hebrewBibles << "Westminster Leningrad Codex" << "Aleppo Codex" << "BHS" << "Masoretic Text";
-    hebrewBibles.sort();
-    QStringList englishBibles;
-    englishBibles << "King James" << "NIV" << "ESV";
-    englishBibles.sort();
-    QStringList germanBibles;
-    germanBibles << "Luther 1912" << "Elberfelder" << "Buber-Rosenzweig" << "Hoffnung für alle" << "NGÜ" << "Schlacher 2000";
-    //germanBibles.sort();
-    QStringList greekBibles;
-    greekBibles << "NA 28";
-    greekBibles.sort();
-
-    QMenu *menuLibrary;
-    QMenu *menuBibles = new QMenu(tr("&Bibles"),this);
-    QMenu *menuDictionaries = new QMenu(tr("&Dictionaries"),this);
-    QMenu *menuLexicas = new QMenu(tr("&Lexicas"),this);
-    QMenu *menuOther = new QMenu(tr("&Other"),this);
-
-    menuLibrary = new QMenu(tr("&Library"), this);
-
+    QMenu *menuLibrary = new QMenu(tr("&Library"), this);
     menuBar()->insertMenu(ui->menuTools->menuAction(), menuLibrary);
+
+    menuBibles = new QMenu(tr("&Bibles"), this);
+    QMenu *menuDictionaries = new QMenu(tr("&Dictionaries"), this);
+    QMenu *menuLexicas = new QMenu(tr("&Lexicas"), this);
+    QMenu *menuOther = new QMenu(tr("&Other"), this);
+    menuDictionaries->setEnabled(false);
+    menuLexicas->setEnabled(false);
+    menuOther->setEnabled(false);
+
+    QAction *chooseBible = new QAction(tr("&Choose Bible\u2026"), this);
+    connect(chooseBible, &QAction::triggered, this, [this]{ chooseAndOpenBible(); });
+    QAction *addBible = new QAction(tr("&Add Local Bible\u2026"), this);
+    connect(addBible, &QAction::triggered, this, [this]{
+        const BibleResource resource =
+            BibleChooserDialog::addLocalBible(ResourceRegistry::instance(), this);
+        if(resource.isValid())
+            openBible(resource);
+    });
+
+    menuLibrary->addAction(actionOpenDefaultBible);
+    menuLibrary->addMenu(menuDefaultBibles);
+    menuLibrary->addSeparator();
+    menuLibrary->addAction(chooseBible);
+    menuLibrary->addAction(addBible);
+    menuLibrary->addSeparator();
     menuLibrary->addMenu(menuBibles);
     menuLibrary->addMenu(menuDictionaries);
     menuLibrary->addMenu(menuLexicas);
     menuLibrary->addMenu(menuOther);
 
-    QAction* wlc = new QAction("WLC",this);
-    menuBibles->addAction(wlc);
-
-    QAction* sblgnt = new QAction("SBLGNT",this);
-    menuBibles->addAction(sblgnt);
-
-    //connect signals.
-    QSignalMapper* signalMapper = new QSignalMapper(this);
-
-    connect(wlc, SIGNAL(triggered(bool)), signalMapper, SLOT(map()));
-    connect(sblgnt, SIGNAL(triggered(bool)), signalMapper, SLOT(map()));
-
-    signalMapper->setMapping(wlc, "wlc");
-    signalMapper->setMapping(sblgnt, "sblgnt");
-    connect(signalMapper, SIGNAL(mapped(QString)), this, SLOT(defaultBook(QString)));
-
-    //TODO: dynamically add bibles from the library
-    //menuBibles->addActions(germanBibles);
-    QListIterator<QString>i(Languages);
-    while(i.hasNext()){
-        QMenu *newMenu = new QMenu(QString(i.next()),menuBibles);
-        menuBibles->addMenu(newMenu);
-    }
-
-    //XXX
-    //QListIterator<QString>j (germanBibles);
-    //while(i.hasNext()){
-    //    QAction *newAction = new QAction(QString(j.next()), newMenu);
-    //    newMenu->addAction(newAction);
-    //}
-
-    //TODO: add a connector to each slot
-    //XXX QList<QAction*> actions = newMenu->actions();
-    //XXX qDebug() << actions;
-
+    rebuildBibleMenu();
 }
 
-void MainWindow::defaultBook(QString book){
-    //default books from the Main Menu
+void MainWindow::createBibleActions()
+{
+    actionOpenDefaultBible = new QAction(tr("Open &Default Bible"), this);
+    IconManager::instance()->bind(actionOpenDefaultBible, "book-open");
+    actionOpenDefaultBible->setObjectName("actionOpenDefaultBible");
+    actionOpenDefaultBible->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_B));
+    actionOpenDefaultBible->setToolTip(tr("Open the general default bible in a new window"));
+    actionOpenDefaultBible->setStatusTip(actionOpenDefaultBible->toolTip());
+    connect(actionOpenDefaultBible, &QAction::triggered, this, [this]{
+        openDefaultBible(DefaultBibleSettings::General);
+    });
 
-    //get standart paths, different on each platfrom.
-    //FIXME: check platforms and include files on install
-    //XXX QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    menuDefaultBibles = new QMenu(tr("Default &Bibles"), this);
+    menuDefaultBibles->setObjectName("menuDefaultBibles");
+    // Rebuilt on every opening so it always reflects the settings.
+    connect(menuDefaultBibles, &QMenu::aboutToShow, this, &MainWindow::rebuildDefaultBiblesMenu);
+    rebuildDefaultBiblesMenu();
 
-    //FIXME: for development purposes only.
-    QString path = QCoreApplication::applicationDirPath()+("/../../../../..");
-    if(book == "wlc"){
-        path.append("/library/bibles/tanach-xml/Genesis.xml");
+    bibleToolButton = new QToolButton(this);
+    bibleToolButton->setObjectName("bibleToolButton");
+    bibleToolButton->setPopupMode(QToolButton::MenuButtonPopup);
+    bibleToolButton->setDefaultAction(actionOpenDefaultBible);
+    bibleToolButton->setMenu(menuDefaultBibles);
+
+    QAction *first = ui->toolBar->actions().value(0);
+    ui->toolBar->insertWidget(first, bibleToolButton);
+    ui->toolBar->insertSeparator(first);
+}
+
+void MainWindow::rebuildDefaultBiblesMenu()
+{
+    menuDefaultBibles->clear();
+    ResourceRegistry *registry = ResourceRegistry::instance();
+
+    const auto roles = DefaultBibleSettings::roles();
+    for(DefaultBibleSettings::Role role : roles){
+        const auto resolution = DefaultBibleSettings::resolve(role, *registry);
+        QString text;
+        switch(resolution.status){
+        case DefaultBibleSettings::Status::Ok:
+            text = tr("%1: %2").arg(DefaultBibleSettings::roleLabel(role),
+                                    resolution.resource.displayName());
+            break;
+        case DefaultBibleSettings::Status::NotConfigured:
+            text = tr("%1: not configured\u2026").arg(DefaultBibleSettings::roleLabel(role));
+            break;
+        case DefaultBibleSettings::Status::Missing:
+            text = tr("%1: missing (%2)\u2026").arg(DefaultBibleSettings::roleLabel(role),
+                                                    resolution.resourceId);
+            break;
+        }
+        QAction *action = menuDefaultBibles->addAction(text);
+        action->setData(DefaultBibleSettings::roleKey(role));
+        if(role == DefaultBibleSettings::General)
+            menuDefaultBibles->addSeparator();
+        // Each entry opens a new bible window; without a usable
+        // configuration the resource selection is offered instead.
+        connect(action, &QAction::triggered, this, [this, role]{ openDefaultBible(role); });
     }
-    if(book == "sblgnt"){
-        path.append("/library/bibles/SBLGNTxml/sblgnt.xml");
-    }
-    if(!path.isEmpty()){
-        qDebug() << "path:" << path;
 
-        //load the File
-        loadFile(path, true);
+    menuDefaultBibles->addSeparator();
+    QAction *choose = menuDefaultBibles->addAction(tr("Choose Bible\u2026"));
+    connect(choose, &QAction::triggered, this, [this]{ chooseAndOpenBible(); });
+    QAction *add = menuDefaultBibles->addAction(tr("Add Local Bible\u2026"));
+    add->setIcon(IconManager::instance()->icon("book-plus"));
+    connect(add, &QAction::triggered, this, [this]{
+        const BibleResource resource =
+            BibleChooserDialog::addLocalBible(ResourceRegistry::instance(), this);
+        if(resource.isValid())
+            openBible(resource);
+    });
+    QAction *configure = menuDefaultBibles->addAction(tr("Configure Default Bibles\u2026"));
+    configure->setIcon(IconManager::instance()->icon("settings"));
+    connect(configure, &QAction::triggered, this, &MainWindow::showBibleSettings);
+}
+
+void MainWindow::rebuildBibleMenu()
+{
+    if(!menuBibles)
+        return;
+    menuBibles->clear();
+
+    const QList<BibleResource> resources = ResourceRegistry::instance()->resources();
+    if(resources.isEmpty()){
+        QAction *none = menuBibles->addAction(tr("No local bibles found"));
+        none->setEnabled(false);
+        return;
+    }
+
+    // Grouped by language; every entry opens a new bible window.
+    QMap<QString, QMenu *> languageMenus;
+    for(const BibleResource &resource : resources){
+        QMenu *menu = languageMenus.value(resource.languageName());
+        if(!menu){
+            menu = menuBibles->addMenu(resource.languageName());
+            languageMenus.insert(resource.languageName(), menu);
+        }
+        QAction *action = menu->addAction(resource.displayName());
+        action->setToolTip(QDir::toNativeSeparators(resource.path));
+        const QString id = resource.id;
+        connect(action, &QAction::triggered, this, [this, id]{
+            openBible(ResourceRegistry::instance()->resource(id));
+        });
+    }
+}
+
+BibleWindow *MainWindow::openBible(const BibleResource &resource, const QString &bookKey)
+{
+    if(!resource.isValid()){
+        QMessageBox::warning(this, tr("Bible"),
+            tr("The selected bible is not available."));
+        return nullptr;
+    }
+
+    auto *bible = new BibleWindow;
+    QString error;
+    if(!bible->openResource(resource, bookKey, &error)){
+        delete bible;
+        QMessageBox::warning(this, tr("Bible"),
+            tr("%1 cannot be opened:\n%2").arg(resource.displayName(), error));
+        return nullptr;
+    }
+
+    QMdiSubWindow *window = mdiArea->addSubWindow(bible);
+    window->setWindowIcon(QIcon(":/appicon/assets/icons/24.png"));
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    window->setMinimumSize(300, 300);
+    window->show();
+
+    connect(bible, &BibleWindow::passageChanged, this, [bible]{
+        DefaultBibleSettings::setLastPassage(bible->passage());
+    });
+    DefaultBibleSettings::setLastPassage(bible->passage());
+    statusBar()->showMessage(tr("Opened %1").arg(resource.displayName()), 3000);
+    return bible;
+}
+
+BibleWindow *MainWindow::openBibleFile(const QString &fileName)
+{
+    ResourceRegistry *registry = ResourceRegistry::instance();
+    BibleResource resource = registry->resourceForPath(fileName);
+    QString bookKey;
+    if(!resource.isValid()){
+        QString error;
+        resource = ResourceRegistry::probe(fileName, &error);
+        if(!resource.isValid()){
+            QMessageBox::warning(this, tr("Bible"),
+                tr("The file cannot be opened as a bible.\n%1").arg(error));
+            return nullptr;
+        }
+    }
+    // A single Tanach-XML file opens its book within the Tanach resource.
+    if(resource.format == QLatin1String("tanach-xml") && QFileInfo(fileName).isFile())
+        bookKey = QFileInfo(fileName).fileName();
+    return openBible(resource, bookKey);
+}
+
+BibleWindow *MainWindow::chooseAndOpenBible(bool offerDefault)
+{
+    BibleChooserDialog dialog(ResourceRegistry::instance(), this);
+    dialog.setUseAsGeneralDefault(offerDefault);
+    if(dialog.exec() != QDialog::Accepted)
+        return nullptr;
+    const BibleResource resource = dialog.selectedResource();
+    if(!resource.isValid())
+        return nullptr;
+    if(dialog.useAsGeneralDefault())
+        DefaultBibleSettings::setResourceId(DefaultBibleSettings::General, resource.id);
+    return openBible(resource);
+}
+
+BibleWindow *MainWindow::openDefaultBible(DefaultBibleSettings::Role role)
+{
+    const auto resolution = DefaultBibleSettings::resolve(role, *ResourceRegistry::instance());
+    switch(resolution.status){
+    case DefaultBibleSettings::Status::Ok:
+        return openBible(resolution.resource);
+    case DefaultBibleSettings::Status::Missing:
+        QMessageBox::warning(this, tr("Default Bible"),
+            tr("The configured %1 (%2) is not available.\n"
+               "Please choose another bible.")
+                .arg(DefaultBibleSettings::roleLabel(role), resolution.resourceId));
+        break;
+    case DefaultBibleSettings::Status::NotConfigured:
+        break;
+    }
+    // Nothing usable configured: offer the resource selection.
+    return chooseAndOpenBible(role == DefaultBibleSettings::General);
+}
+
+void MainWindow::openStartupBible()
+{
+    ResourceRegistry *registry = ResourceRegistry::instance();
+    if(DefaultBibleSettings::restoreLastPassage()){
+        const auto passage = DefaultBibleSettings::lastPassage();
+        const BibleResource resource = registry->resource(passage.resourceId);
+        if(resource.isValid()){
+            if(BibleWindow *bible = openBible(resource, passage.bookKey))
+                bible->goTo(passage.bookKey, passage.chapter, passage.verse);
+            return;
+        }
+    }
+    if(DefaultBibleSettings::openOnStartup()){
+        const auto resolution = DefaultBibleSettings::resolve(DefaultBibleSettings::General, *registry);
+        if(resolution.status == DefaultBibleSettings::Status::Ok)
+            openBible(resolution.resource);
+        else
+            statusBar()->showMessage(tr("No general default bible is available."), 5000);
     }
 }
 
@@ -1149,8 +1092,8 @@ void MainWindow::addPdf(QString fileName){
     //widget->setLayout()
 
     //TODO: load pdf
-    pdfReader* reader = new pdfReader();
-    reader->load(fileName);
+    //XXX pdfReader* reader = new pdfReader();
+    //XXX reader->load(fileName);
 
 }
 
@@ -1162,22 +1105,14 @@ void MainWindow::on_action_New_triggered()
 }
 
 void MainWindow::cut(){
-    textEdit->cut();
+    if(QTextEdit *view = activeTextView()) view->cut();
 }
 
 void MainWindow::copy(){
-    textEdit->copy();
+    if(QTextEdit *view = activeTextView()) view->copy();
 }
 
 void MainWindow::paste(){
-    //TODO
-}
-
-void MainWindow::showContextMenu(const QPoint &pt){
-    QMenu *contextMenu = textEdit->createStandardContextMenu();
-    contextMenu->addAction("clear");
-    contextMenu->exec(textEdit->mapToGlobal(pt));
-    //textEdit->setContextMenuPolicy(Qt::CustomContextMenu);
-    delete contextMenu;
+    if(QTextEdit *view = activeTextView()) view->paste();
 }
 

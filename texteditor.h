@@ -14,6 +14,9 @@
 #include <QMainWindow>
 #include <QPushButton>
 #include <QComboBox>
+#include <QFontComboBox>
+#include <QCloseEvent>
+#include <QCloseEvent>
 
 /**
  * @brief
@@ -23,7 +26,7 @@ class TextEditor : public QWidget
 {
     Q_OBJECT
 public:
-    TextEditor(QWidget *parent = 0);
+    TextEditor(QWidget *parent = nullptr);
     /**
      * @brief
      *
@@ -42,15 +45,28 @@ public:
      * @return bool
      */
     bool write();
-    /**
-     * @brief
-     *
-     * @param string
-     */
-    QString fileName; /**< TODO: describe */
-    QString saveFileName;
+
+    /** Loads an HTML (setHtml) or plain text (setPlainText) document. */
+    bool loadFile(const QString &path, QString *error = nullptr);
+    /** Saves to the current file or asks for a name. */
+    bool save();
+    /** Asks for a file name and saves. */
+    bool saveAs();
+    /** Asks the user to save unsaved changes; false if cancelled. */
+    bool maybeSave();
+
+    QString currentFile() const;
+    QTextEdit *editor() const;
+    /** Unzoomed document font that is written to saved HTML. */
+    QFont baseFont() const;
+    /** Independent zoom state of this window. */
+    class ZoomController *zoom() const;
+
+signals:
+    void saved(const QString &path);
 
 protected:
+    void closeEvent(QCloseEvent *event) override;
     void textAlignCenter();
 private slots:
     void textBold();
@@ -62,7 +78,6 @@ private slots:
     void cut();
     void paste();
     void newFile();
-    void saveAs();
     bool saveFile();
     void undo();
     void redo();
@@ -88,7 +103,7 @@ private:
     QHBoxLayout* hBoxLayoutActions;
     QHBoxLayout* hBoxLayoutFormat;
     QHBoxLayout* hBoxLayoutFeatures;
-    QComboBox *comboFont;
+    QFontComboBox *comboFont;
     QStringList fonts;
     QComboBox *comboSize;
     QComboBox *comboStyle;
@@ -123,7 +138,11 @@ private:
     void colorChanged(const QColor &c);
     void alignmentChanged(Qt::Alignment a);
     void setCurrentFileName(const QString &fileName);
-    bool maybeSave();
+    bool saveTo(const QString &path);
+    class ZoomController *m_zoom = nullptr;
+
+    QString fileName;
+    QFont m_baseFont;
 };
 
 #endif // TXTEDITOR_H
