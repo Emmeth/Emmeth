@@ -656,10 +656,10 @@ void MainWindow::on_action_Fullscreen_triggered()
 
     if(!QMainWindow::isFullScreen()){
         showFullScreen();
-        ui->action_Fullscreen->setText("Exit &Fullscreen");
+        ui->action_Fullscreen->setText(tr("Exit &Fullscreen"));
     }else{
         showNormal();
-        ui->action_Fullscreen->setText("&Fullscreen");
+        ui->action_Fullscreen->setText(tr("&Fullscreen"));
     }
 }
 

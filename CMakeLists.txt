@@ -29,6 +29,7 @@ find_package(Qt6 REQUIRED COMPONENTS
     PrintSupport
     Xml
     Svg
+    LinguistTools
 )
 
 if(EMMETH_ENABLE_PDF)
@@ -181,6 +182,16 @@ qt_add_executable(Emmeth
 )
 
 target_link_libraries(Emmeth PRIVATE emmeth_core)
+
+# --- Translations ---
+set(TS_FILES
+    translations/emmeth_de.ts
+)
+qt_add_translations(Emmeth
+    TS_FILES ${TS_FILES}
+    RESOURCE_PREFIX "/translations"
+    LUPDATE_OPTIONS -no-obsolete
+)
 
 # --- macOS bundle properties ---
 if(APPLE)
