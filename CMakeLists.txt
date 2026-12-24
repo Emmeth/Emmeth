@@ -48,8 +48,8 @@ set(EMMETH_SOURCES
     mainwindow.h
     xmlreader.cpp
     xmlreader.h
-    bookstore.cpp
-    bookstore.h
+    librarydialog.cpp
+    librarydialog.h
     aboutDialog.cpp
     aboutDialog.h
     jsonparser.cpp
@@ -58,8 +58,6 @@ set(EMMETH_SOURCES
     settingsdialog.h
     logindialog.cpp
     logindialog.h
-    library.cpp
-    library.h
     texteditor.cpp
     texteditor.h
     sqldatabase.cpp
@@ -105,7 +103,6 @@ set(EMMETH_SOURCES
 # --- UI Forms ---
 set(EMMETH_FORMS
     mainwindow.ui
-    bookstore.ui
 )
 
 # --- Resources ---

@@ -77,13 +77,13 @@
     </message>
     <message>
         <location filename="../biblechooserdialog.cpp" line="78"/>
-        <source>No local library was found. Use “Add Local Bible…” to register a bible file.</source>
-        <translation>Es wurde keine lokale Bibliothek gefunden. Verwende „Lokale Bibel hinzufügen …”, um eine Bibeldatei zu registrieren.</translation>
+        <source>No local library was found. Use "Add Local Bible…" to register a bible file.</source>
+        <translation>Es wurde keine lokale Bibliothek gefunden. Verwende „Lokale Bibel hinzufügen …", um eine Bibeldatei zu registrieren.</translation>
     </message>
     <message>
         <location filename="../biblechooserdialog.cpp" line="79"/>
-        <source>No supported bible was found in %1. Use “Add Local Bible…” to register a bible file.</source>
-        <translation>In %1 wurde keine unterstützte Bibel gefunden. Verwende „Lokale Bibel hinzufügen …”, um eine Bibeldatei zu registrieren.</translation>
+        <source>No supported bible was found in %1. Use "Add Local Bible…" to register a bible file.</source>
+        <translation>In %1 wurde keine unterstützte Bibel gefunden. Verwende „Lokale Bibel hinzufügen …", um eine Bibeldatei zu registrieren.</translation>
     </message>
     <message>
         <location filename="../biblechooserdialog.cpp" line="84"/>
@@ -212,8 +212,8 @@ Unterstützte Formate: Tanach.us XML, SBLGNT XML und &lt;bible&gt;/&lt;book&gt;/
     </message>
     <message>
         <location filename="../biblewindow.cpp" line="241"/>
-        <source>The bible “%1” is not available.</source>
-        <translation>Die Bibel „%1” ist nicht verfügbar.</translation>
+        <source>The bible "%1" is not available.</source>
+        <translation>Die Bibel „%1" ist nicht verfügbar.</translation>
     </message>
     <message>
         <location filename="../biblewindow.cpp" line="258"/>
@@ -230,6 +230,161 @@ Unterstützte Formate: Tanach.us XML, SBLGNT XML und &lt;bible&gt;/&lt;book&gt;/
         <location filename="../biblewindow.cpp" line="401"/>
         <source>No bible is open.</source>
         <translation>Keine Bibel geöffnet.</translation>
+    </message>
+</context>
+<context>
+    <name>LibraryDialog</name>
+    <message>
+        <location filename="../librarydialog.cpp" line="34"/>
+        <source>Library &amp; Bookshop</source>
+        <translation>Bibliothek &amp; Buchladen</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="41"/>
+        <source>Library</source>
+        <translation>Bibliothek</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="45"/>
+        <source>Bookshop</source>
+        <translation>Buchladen</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="47"/>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="67"/>
+        <source>Search modules…</source>
+        <translation>Module suchen…</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="73"/>
+        <source>Search:</source>
+        <translation>Suche:</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="75"/>
+        <source>Language:</source>
+        <translation>Sprache:</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="79"/>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="79"/>
+        <source>Language</source>
+        <translation>Sprache</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="79"/>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="79"/>
+        <source>Location</source>
+        <translation>Speicherort</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="94"/>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="97"/>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="99"/>
+        <source>Remove a user-added bible from the registry (the file is not deleted)</source>
+        <translation>Eine manuell hinzugefügte Bibel aus der Registrierung entfernen (die Datei wird nicht gelöscht)</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="101"/>
+        <source>Add Local Bible…</source>
+        <translation>Lokale Bibel hinzufügen…</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="132"/>
+        <source>The online bookshop is not yet available.
+
+In a future version you will be able to browse, download and update modules from the Emmeth catalogue.
+
+Use "Add Local Bible…" in the Library tab to register bible files you already have.</source>
+        <translation>Der Online-Buchladen ist noch nicht verfügbar.
+
+In einer zukünftigen Version kannst du Module aus dem Emmeth-Katalog durchsuchen, herunterladen und aktualisieren.
+
+Verwende „Lokale Bibel hinzufügen…" im Bibliothek-Tab, um bereits vorhandene Bibeldateien zu registrieren.</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="157"/>
+        <source>All</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="203"/>
+        <source>missing</source>
+        <translation>fehlt</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="240"/>
+        <source>Language: %1</source>
+        <translation>Sprache: %1</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="241"/>
+        <source>Format: %1</source>
+        <translation>Format: %1</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="245"/>
+        <source>Old Testament</source>
+        <translation>Altes Testament</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="247"/>
+        <source>New Testament</source>
+        <translation>Neues Testament</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="249"/>
+        <source>Content: %1</source>
+        <translation>Inhalt: %1</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="251"/>
+        <source>Identifier: %1</source>
+        <translation>Kennung: %1</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="252"/>
+        <source>Location: %1</source>
+        <translation>Speicherort: %1</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="255"/>
+        <source>Source: user-added</source>
+        <translation>Quelle: manuell hinzugefügt</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="277"/>
+        <source>Remove Module</source>
+        <translation>Modul entfernen</translation>
+    </message>
+    <message>
+        <location filename="../librarydialog.cpp" line="278"/>
+        <source>Remove "%1" from the library?
+
+The file will not be deleted.</source>
+        <translation>„%1" aus der Bibliothek entfernen?
+
+Die Datei wird nicht gelöscht.</translation>
     </message>
 </context>
 <context>
@@ -498,7 +653,7 @@ Unterstützte Formate: Tanach.us XML, SBLGNT XML und &lt;bible&gt;/&lt;book&gt;/
     </message>
     <message>
         <location filename="../mainwindow.ui" line="426"/>
-        <location filename="../mainwindow.cpp" line="761"/>
+        <location filename="../mainwindow.cpp" line="770"/>
         <source>&amp;Library</source>
         <translation>&amp;Bibliothek</translation>
     </message>
@@ -509,7 +664,7 @@ Unterstützte Formate: Tanach.us XML, SBLGNT XML und &lt;bible&gt;/&lt;book&gt;/
     </message>
     <message>
         <location filename="../mainwindow.ui" line="436"/>
-        <location filename="../mainwindow.cpp" line="662"/>
+        <location filename="../mainwindow.cpp" line="671"/>
         <source>&amp;Fullscreen</source>
         <translation>&amp;Vollbild</translation>
     </message>
@@ -530,13 +685,13 @@ Unterstützte Formate: Tanach.us XML, SBLGNT XML und &lt;bible&gt;/&lt;book&gt;/
     </message>
     <message>
         <location filename="../mainwindow.ui" line="454"/>
-        <location filename="../mainwindow.cpp" line="765"/>
+        <location filename="../mainwindow.cpp" line="774"/>
         <source>&amp;Dictionaries</source>
         <translation>&amp;Wörterbücher</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="459"/>
-        <location filename="../mainwindow.cpp" line="766"/>
+        <location filename="../mainwindow.cpp" line="775"/>
         <source>&amp;Lexicas</source>
         <translation>&amp;Lexika</translation>
     </message>
@@ -641,297 +796,297 @@ Unterstützte Formate: Tanach.us XML, SBLGNT XML und &lt;bible&gt;/&lt;book&gt;/
         <translation>Neue Datei erstellen.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="92"/>
+        <location filename="../mainwindow.cpp" line="93"/>
         <source>&amp;Theme</source>
         <translation>&amp;Design</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="95"/>
+        <location filename="../mainwindow.cpp" line="96"/>
         <source>&amp;Light</source>
         <translation>&amp;Hell</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="96"/>
+        <location filename="../mainwindow.cpp" line="97"/>
         <source>&amp;Dark</source>
         <translation>&amp;Dunkel</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="97"/>
+        <location filename="../mainwindow.cpp" line="98"/>
         <source>&amp;System</source>
         <translation>&amp;System</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="132"/>
+        <location filename="../mainwindow.cpp" line="133"/>
         <source>&amp;Print / Export…</source>
         <translation>&amp;Drucken / Exportieren…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="133"/>
+        <location filename="../mainwindow.cpp" line="134"/>
         <source>Print, save as PDF/Word/RTF/HTML/text, copy or send to Word</source>
         <translation>Drucken, als PDF/Word/RTF/HTML/Text speichern, kopieren oder an Word senden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="161"/>
+        <location filename="../mainwindow.cpp" line="162"/>
         <source>Zoom &amp;In</source>
         <translation>Ver&amp;größern</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="162"/>
+        <location filename="../mainwindow.cpp" line="163"/>
         <source>Zoom &amp;Out</source>
         <translation>Ver&amp;kleinern</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="163"/>
+        <location filename="../mainwindow.cpp" line="164"/>
         <source>&amp;Reset Zoom</source>
         <translation>Zoom &amp;zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="164"/>
+        <location filename="../mainwindow.cpp" line="165"/>
         <source>Reset zoom to 100%</source>
         <translation>Zoom auf 100% zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="218"/>
-        <location filename="../mainwindow.cpp" line="365"/>
+        <location filename="../mainwindow.cpp" line="219"/>
+        <location filename="../mainwindow.cpp" line="366"/>
         <source>Error</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="219"/>
+        <location filename="../mainwindow.cpp" line="220"/>
         <source>Could not open file</source>
         <translation>Datei konnte nicht geöffnet werden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="238"/>
+        <location filename="../mainwindow.cpp" line="239"/>
         <source>Load file</source>
         <translation>Datei öffnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="240"/>
+        <location filename="../mainwindow.cpp" line="241"/>
         <source>Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;TXT Files (*.txt);;HTML Files (*.htm *.html)</source>
         <translation>Emmeth-Dateien (*.emt);; XML-Dateien (*.xml);;PDF-Dateien (*.pdf);;Textdateien (*.txt);;HTML-Dateien (*.htm *.html)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="256"/>
+        <location filename="../mainwindow.cpp" line="257"/>
         <source>Load files</source>
         <translation>Dateien öffnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="258"/>
+        <location filename="../mainwindow.cpp" line="259"/>
         <source>Emmeth Files (*.emt);; XML Files (*.xml);; PDF Files (*.pdf);; TXT Files (*.txt);; HTML Files (*.html *.htm</source>
         <translation>Emmeth-Dateien (*.emt);; XML-Dateien (*.xml);; PDF-Dateien (*.pdf);; Textdateien (*.txt);; HTML-Dateien (*.html *.htm</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="285"/>
-        <location filename="../mainwindow.cpp" line="304"/>
+        <location filename="../mainwindow.cpp" line="286"/>
+        <location filename="../mainwindow.cpp" line="305"/>
         <source>The active window is not an editable document.</source>
         <translation>Das aktive Fenster ist kein bearbeitbares Dokument.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="290"/>
-        <location filename="../mainwindow.cpp" line="309"/>
+        <location filename="../mainwindow.cpp" line="291"/>
+        <location filename="../mainwindow.cpp" line="310"/>
         <source>File saved</source>
         <translation>Datei gespeichert</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="366"/>
+        <location filename="../mainwindow.cpp" line="367"/>
         <source>Cannot open file %1:
 %2</source>
         <translation>Datei %1 kann nicht geöffnet werden:
 %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="369"/>
-        <location filename="../mainwindow.cpp" line="929"/>
+        <location filename="../mainwindow.cpp" line="370"/>
+        <location filename="../mainwindow.cpp" line="938"/>
         <source>Opened %1</source>
         <translation>%1 geöffnet</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="419"/>
+        <location filename="../mainwindow.cpp" line="420"/>
         <source>PDF</source>
         <translation>PDF</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="420"/>
+        <location filename="../mainwindow.cpp" line="421"/>
         <source>PDF documents are not supported in this build.</source>
         <translation>PDF-Dokumente werden in dieser Version nicht unterstützt.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="451"/>
+        <location filename="../mainwindow.cpp" line="452"/>
         <source>Are you sure you want to close the application?</source>
         <translation>Möchtest du die Anwendung wirklich beenden?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="452"/>
+        <location filename="../mainwindow.cpp" line="453"/>
         <source>Remind me again.</source>
         <translation>Erneut erinnern.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="540"/>
+        <location filename="../mainwindow.cpp" line="541"/>
         <source>Print</source>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="541"/>
+        <location filename="../mainwindow.cpp" line="542"/>
         <source>Open a bible or a document to print or export it.</source>
         <translation>Öffne eine Bibel oder ein Dokument, um es zu drucken oder zu exportieren.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="629"/>
-        <location filename="../mainwindow.cpp" line="637"/>
+        <location filename="../mainwindow.cpp" line="638"/>
+        <location filename="../mainwindow.cpp" line="646"/>
         <source>Book Info</source>
         <translation>Buchinformation</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="630"/>
+        <location filename="../mainwindow.cpp" line="639"/>
         <source>Open a bible window to see information about it.</source>
         <translation>Öffne ein Bibelfenster, um Informationen darüber zu sehen.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="635"/>
+        <location filename="../mainwindow.cpp" line="644"/>
         <source>Old Testament</source>
         <translation>Altes Testament</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="636"/>
+        <location filename="../mainwindow.cpp" line="645"/>
         <source>New Testament</source>
         <translation>Neues Testament</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="638"/>
+        <location filename="../mainwindow.cpp" line="647"/>
         <source>&lt;b&gt;%1&lt;/b&gt;&lt;br/&gt;Book: %2&lt;br/&gt;Language: %3&lt;br/&gt;Content: %4&lt;br/&gt;Format: %5&lt;br/&gt;Identifier: %6&lt;br/&gt;Location: %7</source>
         <translation>&lt;b&gt;%1&lt;/b&gt;&lt;br/&gt;Buch: %2&lt;br/&gt;Sprache: %3&lt;br/&gt;Inhalt: %4&lt;br/&gt;Format: %5&lt;br/&gt;Kennung: %6&lt;br/&gt;Speicherort: %7</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="659"/>
+        <location filename="../mainwindow.cpp" line="668"/>
         <source>Exit &amp;Fullscreen</source>
         <translation>&amp;Vollbild beenden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="715"/>
+        <location filename="../mainwindow.cpp" line="724"/>
         <source>Zoom: %1%</source>
         <translation>Zoom: %1%</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="732"/>
+        <location filename="../mainwindow.cpp" line="741"/>
         <source>Scripting</source>
         <translation>Skripting</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="741"/>
+        <location filename="../mainwindow.cpp" line="750"/>
         <source>Execute</source>
         <translation>Ausführen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="764"/>
+        <location filename="../mainwindow.cpp" line="773"/>
         <source>&amp;Bibles</source>
         <translation>&amp;Bibeln</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="767"/>
+        <location filename="../mainwindow.cpp" line="776"/>
         <source>&amp;Other</source>
         <translation>&amp;Andere</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="772"/>
+        <location filename="../mainwindow.cpp" line="781"/>
         <source>&amp;Choose Bible…</source>
         <translation>Bibel &amp;auswählen…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="774"/>
+        <location filename="../mainwindow.cpp" line="783"/>
         <source>&amp;Add Local Bible…</source>
         <translation>Lokale Bibel &amp;hinzufügen…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="798"/>
+        <location filename="../mainwindow.cpp" line="807"/>
         <source>Open &amp;Default Bible</source>
         <translation>&amp;Standardbibel öffnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="802"/>
+        <location filename="../mainwindow.cpp" line="811"/>
         <source>Open the general default bible in a new window</source>
         <translation>Die allgemeine Standardbibel in einem neuen Fenster öffnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="808"/>
+        <location filename="../mainwindow.cpp" line="817"/>
         <source>Default &amp;Bibles</source>
         <translation>Standard&amp;bibeln</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="836"/>
+        <location filename="../mainwindow.cpp" line="845"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="840"/>
+        <location filename="../mainwindow.cpp" line="849"/>
         <source>%1: not configured…</source>
         <translation>%1: nicht konfiguriert…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="843"/>
+        <location filename="../mainwindow.cpp" line="852"/>
         <source>%1: missing (%2)…</source>
         <translation>%1: fehlt (%2)…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="857"/>
+        <location filename="../mainwindow.cpp" line="866"/>
         <source>Choose Bible…</source>
         <translation>Bibel auswählen…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="859"/>
+        <location filename="../mainwindow.cpp" line="868"/>
         <source>Add Local Bible…</source>
         <translation>Lokale Bibel hinzufügen…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="867"/>
+        <location filename="../mainwindow.cpp" line="876"/>
         <source>Configure Default Bibles…</source>
         <translation>Standardbibeln konfigurieren…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="880"/>
+        <location filename="../mainwindow.cpp" line="889"/>
         <source>No local bibles found</source>
         <translation>Keine lokalen Bibeln gefunden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="905"/>
         <location filename="../mainwindow.cpp" line="914"/>
-        <location filename="../mainwindow.cpp" line="942"/>
+        <location filename="../mainwindow.cpp" line="923"/>
+        <location filename="../mainwindow.cpp" line="951"/>
         <source>Bible</source>
         <translation>Bibel</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="906"/>
+        <location filename="../mainwindow.cpp" line="915"/>
         <source>The selected bible is not available.</source>
         <translation>Die ausgewählte Bibel ist nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="915"/>
+        <location filename="../mainwindow.cpp" line="924"/>
         <source>%1 cannot be opened:
 %2</source>
         <translation>%1 kann nicht geöffnet werden:
 %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="943"/>
+        <location filename="../mainwindow.cpp" line="952"/>
         <source>The file cannot be opened as a bible.
 %1</source>
         <translation>Die Datei kann nicht als Bibel geöffnet werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="974"/>
+        <location filename="../mainwindow.cpp" line="983"/>
         <source>Default Bible</source>
         <translation>Standardbibel</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="975"/>
+        <location filename="../mainwindow.cpp" line="984"/>
         <source>The configured %1 (%2) is not available.
 Please choose another bible.</source>
         <translation>Die konfigurierte %1 (%2) ist nicht verfügbar.
 Bitte wähle eine andere Bibel.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1003"/>
+        <location filename="../mainwindow.cpp" line="1012"/>
         <source>No general default bible is available.</source>
         <translation>Keine allgemeine Standardbibel verfügbar.</translation>
     </message>
@@ -1309,8 +1464,8 @@ Bitte wähle eine andere Bibel.</translation>
     </message>
     <message>
         <location filename="../printdialog.cpp" line="987"/>
-        <source>No printer is installed. Use “Save As…” to create a PDF.</source>
-        <translation>Es ist kein Drucker installiert. Verwende „Speichern unter …”, um ein PDF zu erstellen.</translation>
+        <source>No printer is installed. Use "Save As…" to create a PDF.</source>
+        <translation>Es ist kein Drucker installiert. Verwende „Speichern unter …", um ein PDF zu erstellen.</translation>
     </message>
     <message>
         <location filename="../printdialog.cpp" line="998"/>
@@ -1730,8 +1885,8 @@ Bitte wähle eine andere Bibel.</translation>
     </message>
     <message>
         <location filename="../settingsdialog.cpp" line="317"/>
-        <source>No suitable local bible. Use “Add Local Bible…”.</source>
-        <translation>Keine geeignete lokale Bibel vorhanden. Verwende „Lokale Bibel hinzufügen …”.</translation>
+        <source>No suitable local bible. Use "Add Local Bible…".</source>
+        <translation>Keine geeignete lokale Bibel vorhanden. Verwende „Lokale Bibel hinzufügen …".</translation>
     </message>
     <message>
         <location filename="../settingsdialog.cpp" line="376"/>
@@ -2000,24 +2155,6 @@ Möchtest du die Änderungen speichern?</translation>
         <location filename="../wordbridge.cpp" line="198"/>
         <source>Sending to Word failed: %1</source>
         <translation>Senden an Word fehlgeschlagen: %1</translation>
-    </message>
-</context>
-<context>
-    <name>bookstore</name>
-    <message>
-        <location filename="../bookstore.ui" line="14"/>
-        <source>Form</source>
-        <translation>Formular</translation>
-    </message>
-    <message>
-        <location filename="../bookstore.ui" line="27"/>
-        <source>Tab 1</source>
-        <translation>Tab 1</translation>
-    </message>
-    <message>
-        <location filename="../bookstore.ui" line="32"/>
-        <source>Tab 2</source>
-        <translation>Tab 2</translation>
     </message>
 </context>
 <context>

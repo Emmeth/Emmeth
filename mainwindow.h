@@ -117,6 +117,7 @@ private slots:
      *
      */
     void on_actionLogin_triggered();
+    void on_action_Bookshop_triggered();
     /**
      * @brief
      *

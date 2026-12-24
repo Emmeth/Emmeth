@@ -66,6 +66,7 @@
 #include "printdialog.h"
 #include "biblechooserdialog.h"
 #include "defaultbiblesettings.h"
+#include "librarydialog.h"
 #include "resourceregistry.h"
 #include "iconmanager.h"
 #include "zoomcontroller.h"
@@ -617,6 +618,14 @@ void MainWindow::loginDialogShow(){
     auto *login = new loginDialog(this);
     login->setAttribute(Qt::WA_DeleteOnClose);
     login->open();
+}
+
+void MainWindow::on_action_Bookshop_triggered()
+{
+    auto *dialog = new LibraryDialog(ResourceRegistry::instance(), this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &LibraryDialog::openRequested, this, [this](const BibleResource &r){ openBible(r); });
+    dialog->open();
 }
 
 /**
