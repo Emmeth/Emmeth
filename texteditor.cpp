@@ -13,6 +13,7 @@
 #include "texteditor.h"
 #include "pathmanager.h"
 #include "documentio.h"
+#include "documentexporter.h"
 #include "zoomcontroller.h"
 #include <QDir>
 #include <QShortcut>
@@ -59,6 +60,7 @@
 #include <QCloseEvent>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QInputDialog>
 
 
 TextEditor::TextEditor(QWidget *parent): QWidget(parent)
@@ -195,10 +197,76 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     btnIndentLess->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/format-indent-less.png"));
     btnIndentLess->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
 
-    //List
-    btnList = new QPushButton();
-    btnList->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/view-list-compact.png"));
-    btnList->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
+    //Bullet List
+    btnBulletList = new QPushButton();
+    btnBulletList->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/view-list-compact.png"));
+    btnBulletList->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
+    btnBulletList->setToolTip(tr("Bullet List"));
+    btnBulletList->setCheckable(true);
+
+    //Numbered List
+    btnNumberedList = new QPushButton();
+    btnNumberedList->setIcon(QIcon(":/icons/assets/icons/numbered-list.svg"));
+    btnNumberedList->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
+    btnNumberedList->setToolTip(tr("Numbered List"));
+    btnNumberedList->setCheckable(true);
+
+    //Superscript
+    btnSuperscript = new QPushButton(tr("X\u00B2"));
+    btnSuperscript->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    btnSuperscript->setToolTip(tr("Superscript"));
+    btnSuperscript->setCheckable(true);
+
+    //Subscript
+    btnSubscript = new QPushButton(tr("X\u2082"));
+    btnSubscript->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    btnSubscript->setToolTip(tr("Subscript"));
+    btnSubscript->setCheckable(true);
+
+    //Small Caps
+    btnSmallCaps = new QPushButton(tr("Aa"));
+    btnSmallCaps->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    btnSmallCaps->setToolTip(tr("Small Caps"));
+    btnSmallCaps->setCheckable(true);
+
+    //Text Color
+    btnTextColor = new QPushButton(tr("A"));
+    btnTextColor->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    btnTextColor->setToolTip(tr("Text Color"));
+
+    //Background Color
+    btnBgColor = new QPushButton(tr("BG"));
+    btnBgColor->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    btnBgColor->setToolTip(tr("Background Color"));
+
+    //Clear Formatting
+    btnClearFormat = new QPushButton();
+    btnClearFormat->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/edit-clear.png"));
+    btnClearFormat->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    btnClearFormat->setToolTip(tr("Remove Formatting"));
+
+    //Add Link
+    btnAddLink = new QPushButton();
+    btnAddLink->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/insert-link.png"));
+    btnAddLink->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    btnAddLink->setToolTip(tr("Add Link"));
+
+    //Remove Link
+    btnRemoveLink = new QPushButton();
+    btnRemoveLink->setIcon(QIcon(":/faenza/actions/24/assets/icons/faenza/actions/24/remove.png"));
+    btnRemoveLink->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    btnRemoveLink->setToolTip(tr("Remove Link"));
+
+    //Heading combo
+    comboHeading = new QComboBox();
+    comboHeading->addItem(tr("Normal"));
+    comboHeading->addItem(tr("Heading 1"));
+    comboHeading->addItem(tr("Heading 2"));
+    comboHeading->addItem(tr("Heading 3"));
+    comboHeading->addItem(tr("Heading 4"));
+    comboHeading->addItem(tr("Heading 5"));
+    comboHeading->addItem(tr("Heading 6"));
+    comboHeading->setToolTip(tr("Paragraph Style"));
 
     //Spellcheck
     btnSpellcheck = new QPushButton();
@@ -276,29 +344,41 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     //Add second row
     hBoxLayoutFormat->addWidget(comboFont);
     hBoxLayoutFormat->addWidget(comboSize);
+    hBoxLayoutFormat->addWidget(comboHeading);
+    hBoxLayoutFormat->addSpacing(6);
     hBoxLayoutFormat->addWidget(btnBold);
     hBoxLayoutFormat->addWidget(btnItalic);
     hBoxLayoutFormat->addWidget(btnUnderline);
     hBoxLayoutFormat->addWidget(btnStrikethrough);
+    hBoxLayoutFormat->addWidget(btnSuperscript);
+    hBoxLayoutFormat->addWidget(btnSubscript);
+    hBoxLayoutFormat->addWidget(btnSmallCaps);
+    hBoxLayoutFormat->addSpacing(6);
     hBoxLayoutFormat->addWidget(btnAlignLeft);
     hBoxLayoutFormat->addWidget(btnAlignCenter);
     hBoxLayoutFormat->addWidget(btnAlignJustify);
     hBoxLayoutFormat->addWidget(btnAlignRight);
     hBoxLayoutFormat->addWidget(btnLTR);
-    hBoxLayoutFormat->addWidget(btnRTL); // After directions add the second row.
+    hBoxLayoutFormat->addWidget(btnRTL);
 
-    btnIndentMore->setEnabled(false);
-    btnIndentMore->setToolTip(tr("Indent More (not yet available)"));
-    btnIndentLess->setEnabled(false);
-    btnIndentLess->setToolTip(tr("Indent Less (not yet available)"));
-    btnList->setEnabled(false);
-    btnList->setToolTip(tr("List (not yet available)"));
+    btnIndentMore->setToolTip(tr("Indent More"));
+    btnIndentLess->setToolTip(tr("Indent Less"));
     btnSpellcheck->setEnabled(false);
     btnSpellcheck->setToolTip(tr("Spellcheck (not yet available)"));
 
     hBoxLayoutFeatures->addWidget(btnIndentMore);
     hBoxLayoutFeatures->addWidget(btnIndentLess);
-    hBoxLayoutFeatures->addWidget(btnList);
+    hBoxLayoutFeatures->addWidget(btnBulletList);
+    hBoxLayoutFeatures->addWidget(btnNumberedList);
+    hBoxLayoutFeatures->addSpacing(6);
+    hBoxLayoutFeatures->addWidget(btnTextColor);
+    hBoxLayoutFeatures->addWidget(btnBgColor);
+    hBoxLayoutFeatures->addSpacing(6);
+    hBoxLayoutFeatures->addWidget(btnClearFormat);
+    hBoxLayoutFeatures->addSpacing(6);
+    hBoxLayoutFeatures->addWidget(btnAddLink);
+    hBoxLayoutFeatures->addWidget(btnRemoveLink);
+    hBoxLayoutFeatures->addSpacing(6);
     hBoxLayoutFeatures->addWidget(btnSpellcheck);
     hBoxLayoutFeatures->addStretch();
 
@@ -353,6 +433,19 @@ TextEditor::TextEditor(QWidget *parent): QWidget(parent)
     QObject::connect(btnAlignRight, &QPushButton::clicked, this, &TextEditor::textAlignRight);
     QObject::connect(btnLTR,        &QPushButton::clicked, this, &TextEditor::textLTR);
     QObject::connect(btnRTL,        &QPushButton::clicked, this, &TextEditor::textRTL);
+    QObject::connect(btnSuperscript, &QPushButton::clicked, this, &TextEditor::textSuperscript);
+    QObject::connect(btnSubscript,   &QPushButton::clicked, this, &TextEditor::textSubscript);
+    QObject::connect(btnSmallCaps,   &QPushButton::clicked, this, &TextEditor::textSmallCaps);
+    QObject::connect(btnTextColor,   &QPushButton::clicked, this, &TextEditor::textColor);
+    QObject::connect(btnBgColor,     &QPushButton::clicked, this, &TextEditor::textBgColor);
+    QObject::connect(btnClearFormat,  &QPushButton::clicked, this, &TextEditor::clearFormatting);
+    QObject::connect(btnAddLink,     &QPushButton::clicked, this, &TextEditor::addLink);
+    QObject::connect(btnRemoveLink,  &QPushButton::clicked, this, &TextEditor::removeLink);
+    QObject::connect(btnIndentMore,  &QPushButton::clicked, this, &TextEditor::indentMore);
+    QObject::connect(btnIndentLess,  &QPushButton::clicked, this, &TextEditor::indentLess);
+    QObject::connect(btnBulletList,   &QPushButton::clicked, this, &TextEditor::toggleBulletList);
+    QObject::connect(btnNumberedList, &QPushButton::clicked, this, &TextEditor::toggleNumberedList);
+    connect(comboHeading, &QComboBox::activated, this, &TextEditor::headingChanged);
 
     //add all hBoxlayouts to the main layout
     vBoxLayout->addLayout(hBoxLayoutActions);
@@ -454,7 +547,7 @@ void TextEditor::openFile(){
     QString name = QFileDialog::getOpenFileName(this,
         tr("Load file"),
         PathManager::lastDirectory(PathManager::Role::DocumentOpen),
-        tr("Documents (*.html *.htm *.txt);;HTML Files (*.html *.htm);;Text Files (*.txt)"));
+        tr("Documents (*.html *.htm *.txt *.docx *.odt);;Word Documents (*.docx);;OpenDocument Text (*.odt);;HTML Files (*.html *.htm);;Text Files (*.txt)"));
 
     if(name.isEmpty())
         return;     // cancelled: no path change
@@ -499,6 +592,27 @@ bool TextEditor::saveTo(const QString &path)
             return saveAs();
     }
 
+    DocumentExporter::Format exportFmt;
+    if(DocumentExporter::formatForPath(path, &exportFmt)){
+        const auto ioFmt = DocumentIO::formatForPath(path);
+        if(ioFmt == DocumentIO::Format::Docx || ioFmt == DocumentIO::Format::Odt
+           || exportFmt == DocumentExporter::Format::Rtf
+           || exportFmt == DocumentExporter::Format::Pdf){
+            DocumentExporter::Content content;
+            content.document = textEdit->document();
+            content.title = textEdit->documentTitle();
+            QString error;
+            if(!DocumentExporter::exportTo(content, path, exportFmt, &error)){
+                QMessageBox::warning(this, tr("Error"),
+                    tr("Cannot write file %1:\n%2").arg(QDir::toNativeSeparators(path), error));
+                return false;
+            }
+            setCurrentFileName(path);
+            emit saved(path);
+            return true;
+        }
+    }
+
     QString error;
     if(!DocumentIO::save(textEdit->document(), path, &error, &m_baseFont)){
         QMessageBox::warning(this, tr("Error"),
@@ -521,14 +635,24 @@ bool TextEditor::saveAs(){
     QString name = QFileDialog::getSaveFileName(this,
         tr("Save file as"),
         start,
-        tr("HTML Files (*.html *.htm);;Text Files (*.txt)"),
+        tr("HTML Files (*.html *.htm);;Word Document (*.docx);;OpenDocument Text (*.odt)"
+           ";;Rich Text Format (*.rtf);;PDF Document (*.pdf);;Text Files (*.txt)"),
         &selectedFilter);
 
     if(name.isEmpty())
-        return false;   // cancelled: no path change
+        return false;
 
-    if(DocumentIO::formatForPath(name) == DocumentIO::Format::Unsupported)
-        name += selectedFilter.startsWith("Text") ? ".txt" : ".html";
+    // Append suffix if the user didn't type one.
+    DocumentExporter::Format ef;
+    if(DocumentIO::formatForPath(name) == DocumentIO::Format::Unsupported
+       && !DocumentExporter::formatForPath(name, &ef)){
+        if(selectedFilter.contains("docx"))       name += ".docx";
+        else if(selectedFilter.contains("odt"))   name += ".odt";
+        else if(selectedFilter.contains("rtf"))   name += ".rtf";
+        else if(selectedFilter.contains("pdf"))   name += ".pdf";
+        else if(selectedFilter.contains("txt"))   name += ".txt";
+        else                                      name += ".html";
+    }
 
     if(!saveTo(name))
         return false;
@@ -735,6 +859,207 @@ void TextEditor::textStyle(int styleIndex)
         cursor.mergeBlockFormat(bfmt);
     }
 }
+void TextEditor::textSuperscript()
+{
+    QTextCharFormat fmt;
+    if (btnSuperscript->isChecked()) {
+        btnSubscript->setChecked(false);
+        fmt.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
+    } else {
+        fmt.setVerticalAlignment(QTextCharFormat::AlignNormal);
+    }
+    mergeFormatOnWordOrSelection(fmt);
+}
+
+void TextEditor::textSubscript()
+{
+    QTextCharFormat fmt;
+    if (btnSubscript->isChecked()) {
+        btnSuperscript->setChecked(false);
+        fmt.setVerticalAlignment(QTextCharFormat::AlignSubScript);
+    } else {
+        fmt.setVerticalAlignment(QTextCharFormat::AlignNormal);
+    }
+    mergeFormatOnWordOrSelection(fmt);
+}
+
+void TextEditor::textSmallCaps()
+{
+    QTextCharFormat fmt;
+    fmt.setFontCapitalization(btnSmallCaps->isChecked()
+                              ? QFont::SmallCaps : QFont::MixedCase);
+    mergeFormatOnWordOrSelection(fmt);
+}
+
+void TextEditor::textColor()
+{
+    QColor col = QColorDialog::getColor(textEdit->textColor(), this, tr("Text Color"));
+    if (!col.isValid())
+        return;
+    QTextCharFormat fmt;
+    fmt.setForeground(col);
+    mergeFormatOnWordOrSelection(fmt);
+    colorChanged(col);
+}
+
+void TextEditor::textBgColor()
+{
+    QColor col = QColorDialog::getColor(
+        textEdit->textBackgroundColor(), this, tr("Background Color"));
+    if (!col.isValid())
+        return;
+    QTextCharFormat fmt;
+    fmt.setBackground(col);
+    mergeFormatOnWordOrSelection(fmt);
+}
+
+void TextEditor::clearFormatting()
+{
+    QTextCharFormat fmt;
+    fmt.setFontWeight(QFont::Normal);
+    fmt.setFontItalic(false);
+    fmt.setFontUnderline(false);
+    fmt.setFontStrikeOut(false);
+    fmt.setVerticalAlignment(QTextCharFormat::AlignNormal);
+    fmt.setFontCapitalization(QFont::MixedCase);
+    fmt.setForeground(palette().windowText());
+    fmt.setBackground(Qt::transparent);
+    fmt.setAnchor(false);
+    fmt.setAnchorHref(QString());
+    fmt.setFontFamilies({m_baseFont.family()});
+    fmt.setFontPointSize(m_baseFont.pointSizeF());
+    mergeFormatOnWordOrSelection(fmt);
+}
+
+void TextEditor::addLink()
+{
+    QTextCursor cursor = textEdit->textCursor();
+    QString url = cursor.charFormat().anchorHref();
+    bool ok;
+    url = QInputDialog::getText(this, tr("Add Link"),
+                                tr("URL:"), QLineEdit::Normal, url, &ok);
+    if (!ok || url.isEmpty())
+        return;
+    QTextCharFormat fmt;
+    fmt.setAnchor(true);
+    fmt.setAnchorHref(url);
+    fmt.setForeground(palette().link());
+    fmt.setFontUnderline(true);
+    if (!cursor.hasSelection())
+        cursor.select(QTextCursor::WordUnderCursor);
+    cursor.mergeCharFormat(fmt);
+}
+
+void TextEditor::removeLink()
+{
+    QTextCursor cursor = textEdit->textCursor();
+    if (!cursor.hasSelection())
+        cursor.select(QTextCursor::WordUnderCursor);
+    QTextCharFormat fmt;
+    fmt.setAnchor(false);
+    fmt.setAnchorHref(QString());
+    fmt.setForeground(palette().windowText());
+    fmt.setFontUnderline(false);
+    cursor.mergeCharFormat(fmt);
+}
+
+void TextEditor::indentMore()
+{
+    QTextCursor cursor = textEdit->textCursor();
+    if (cursor.currentList()) {
+        QTextListFormat listFmt = cursor.currentList()->format();
+        listFmt.setIndent(listFmt.indent() + 1);
+        cursor.currentList()->setFormat(listFmt);
+    } else {
+        QTextBlockFormat bfmt = cursor.blockFormat();
+        bfmt.setIndent(bfmt.indent() + 1);
+        cursor.setBlockFormat(bfmt);
+    }
+}
+
+void TextEditor::indentLess()
+{
+    QTextCursor cursor = textEdit->textCursor();
+    if (cursor.currentList()) {
+        QTextListFormat listFmt = cursor.currentList()->format();
+        if (listFmt.indent() > 1) {
+            listFmt.setIndent(listFmt.indent() - 1);
+            cursor.currentList()->setFormat(listFmt);
+        } else {
+            cursor.beginEditBlock();
+            QTextBlockFormat bfmt;
+            bfmt.setObjectIndex(-1);
+            cursor.setBlockFormat(bfmt);
+            cursor.endEditBlock();
+        }
+    } else {
+        QTextBlockFormat bfmt = cursor.blockFormat();
+        if (bfmt.indent() > 0) {
+            bfmt.setIndent(bfmt.indent() - 1);
+            cursor.setBlockFormat(bfmt);
+        }
+    }
+}
+
+void TextEditor::toggleBulletList()
+{
+    QTextCursor cursor = textEdit->textCursor();
+    if (cursor.currentList() &&
+        cursor.currentList()->format().style() == QTextListFormat::ListDisc) {
+        cursor.beginEditBlock();
+        QTextBlockFormat bfmt;
+        bfmt.setObjectIndex(-1);
+        cursor.setBlockFormat(bfmt);
+        cursor.endEditBlock();
+    } else {
+        textStyle(1);
+    }
+    cursorPositionChanged();
+}
+
+void TextEditor::toggleNumberedList()
+{
+    QTextCursor cursor = textEdit->textCursor();
+    if (cursor.currentList() &&
+        cursor.currentList()->format().style() == QTextListFormat::ListDecimal) {
+        cursor.beginEditBlock();
+        QTextBlockFormat bfmt;
+        bfmt.setObjectIndex(-1);
+        cursor.setBlockFormat(bfmt);
+        cursor.endEditBlock();
+    } else {
+        textStyle(4);
+    }
+    cursorPositionChanged();
+}
+
+void TextEditor::headingChanged(int index)
+{
+    QTextCursor cursor = textEdit->textCursor();
+    cursor.beginEditBlock();
+
+    QTextBlockFormat bfmt = cursor.blockFormat();
+    QTextCharFormat cfmt;
+
+    if (index == 0) {
+        bfmt.setHeadingLevel(0);
+        cfmt.setFontPointSize(m_baseFont.pointSizeF());
+        cfmt.setFontWeight(QFont::Normal);
+    } else {
+        bfmt.setHeadingLevel(index);
+        const qreal sizes[] = {24, 20, 16, 14, 12, 10};
+        cfmt.setFontPointSize(sizes[index - 1]);
+        cfmt.setFontWeight(QFont::Bold);
+    }
+
+    cursor.setBlockFormat(bfmt);
+    cursor.select(QTextCursor::BlockUnderCursor);
+    cursor.mergeCharFormat(cfmt);
+    cursor.endEditBlock();
+
+    textEdit->setTextCursor(cursor);
+}
+
 void TextEditor::mergeFormatOnWordOrSelection(const QTextCharFormat & format){
     QTextCursor cursor = textEdit->textCursor();
     if (!cursor.hasSelection())
@@ -780,11 +1105,28 @@ void TextEditor::currentCharFormatChanged(const QTextCharFormat &format)
 {
     fontChanged(format.font());
     colorChanged(format.foreground().color());
+
+    btnSuperscript->setChecked(
+        format.verticalAlignment() == QTextCharFormat::AlignSuperScript);
+    btnSubscript->setChecked(
+        format.verticalAlignment() == QTextCharFormat::AlignSubScript);
+    btnSmallCaps->setChecked(
+        format.fontCapitalization() == QFont::SmallCaps);
+    btnStrikethrough->setChecked(format.fontStrikeOut());
 }
 
 void TextEditor::cursorPositionChanged()
 {
     alignmentChanged(textEdit->alignment());
+
+    QTextCursor cursor = textEdit->textCursor();
+    int heading = cursor.blockFormat().headingLevel();
+    const QSignalBlocker blocker(comboHeading);
+    comboHeading->setCurrentIndex(heading);
+
+    QTextList *list = cursor.currentList();
+    btnBulletList->setChecked(list && list->format().style() == QTextListFormat::ListDisc);
+    btnNumberedList->setChecked(list && list->format().style() == QTextListFormat::ListDecimal);
 }
 
 void TextEditor::clipboardDataChanged()

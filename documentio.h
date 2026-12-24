@@ -20,6 +20,8 @@ namespace DocumentIO {
 enum class Format {
     PlainText,
     Html,
+    Docx,
+    Odt,
     Unsupported
 };
 

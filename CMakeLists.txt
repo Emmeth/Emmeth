@@ -32,6 +32,8 @@ find_package(Qt6 REQUIRED COMPONENTS
     LinguistTools
 )
 
+find_package(ZLIB REQUIRED)
+
 if(EMMETH_ENABLE_PDF)
     find_package(Qt6 COMPONENTS Pdf PdfWidgets)
     if(NOT Qt6Pdf_FOUND)
@@ -80,6 +82,7 @@ set(EMMETH_SOURCES
     defaultbiblesettings.h
     biblewindow.cpp
     biblepassage.cpp
+    documentimporter.cpp
     documentexporter.cpp
     documentprinter.cpp
     printdialog.cpp
@@ -87,6 +90,7 @@ set(EMMETH_SOURCES
     wordbridge.cpp
     biblewindow.h
     biblepassage.h
+    documentimporter.h
     documentexporter.h
     documentprinter.h
     printdialog.h
@@ -138,6 +142,7 @@ target_link_libraries(emmeth_core PUBLIC
     Qt6::PrintSupport
     Qt6::Xml
     Qt6::Svg
+    ZLIB::ZLIB
 )
 
 # Lucide icons (ISC/MIT, see assets/icons/lucide/LICENSE). qt_add_resources

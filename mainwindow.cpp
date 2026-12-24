@@ -238,7 +238,7 @@ QString MainWindow::openFileDialog(){
     QString fileName = QFileDialog::getOpenFileName(this,
         tr("Load file"),
         PathManager::lastDirectory(PathManager::Role::DocumentOpen),
-        tr("Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;TXT Files (*.txt);;HTML Files (*.htm *.html)"));
+        tr("Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;Word Documents (*.docx);;OpenDocument Text (*.odt);;TXT Files (*.txt);;HTML Files (*.htm *.html)"));
     PathManager::rememberFile(PathManager::Role::DocumentOpen, fileName);
     return fileName;
 }
@@ -256,7 +256,7 @@ QStringList MainWindow::openFilesDialog(){
     QStringList fileNames = dialog.getOpenFileNames(this,
                                                     tr("Load files"),
                                                     PathManager::lastDirectory(PathManager::Role::DocumentOpen),
-                                                    tr("Emmeth Files (*.emt);; XML Files (*.xml);; PDF Files (*.pdf);; TXT Files (*.txt);; HTML Files (*.html *.htm"));
+                                                    tr("Emmeth Files (*.emt);; XML Files (*.xml);; PDF Files (*.pdf);; Word Documents (*.docx);; OpenDocument Text (*.odt);; TXT Files (*.txt);; HTML Files (*.html *.htm)"));
 
     if(!fileNames.isEmpty()){
         PathManager::rememberFile(PathManager::Role::DocumentOpen, fileNames.first());

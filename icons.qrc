@@ -1809,4 +1809,7 @@
         <file>assets/icons/faenza/mimetypes/24/x-office-spreadsheet.png</file>
         <file>assets/icons/faenza/mimetypes/24/zip.png</file>
     </qresource>
+    <qresource prefix="/icons">
+        <file>assets/icons/numbered-list.svg</file>
+    </qresource>
 </RCC>

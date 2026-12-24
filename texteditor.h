@@ -16,7 +16,6 @@
 #include <QComboBox>
 #include <QFontComboBox>
 #include <QCloseEvent>
-#include <QCloseEvent>
 
 /**
  * @brief
@@ -93,6 +92,19 @@ private slots:
     void textStyle(int styleIndex);
     void textSize(const QString &p);
     void textFamily(const QString &f);
+    void textSuperscript();
+    void textSubscript();
+    void textSmallCaps();
+    void textColor();
+    void textBgColor();
+    void clearFormatting();
+    void addLink();
+    void removeLink();
+    void indentMore();
+    void indentLess();
+    void toggleBulletList();
+    void toggleNumberedList();
+    void headingChanged(int index);
 private:
     QFile file; /**< TODO: describe */
     QString content; /**< TODO: describe */
@@ -121,7 +133,8 @@ private:
     QFont *textFont;
     QPushButton *btnIndentMore;
     QPushButton *btnIndentLess;
-    QPushButton *btnList;
+    QPushButton *btnBulletList;
+    QPushButton *btnNumberedList;
     QPushButton *btnSpellcheck;
     QPushButton *btnNewFile;
     QPushButton *btnOpenFile;
@@ -132,6 +145,15 @@ private:
     QPushButton *btnCopy;
     QPushButton *btnCut;
     QPushButton *btnPaste;
+    QPushButton *btnSuperscript;
+    QPushButton *btnSubscript;
+    QPushButton *btnSmallCaps;
+    QPushButton *btnTextColor;
+    QPushButton *btnBgColor;
+    QPushButton *btnClearFormat;
+    QPushButton *btnAddLink;
+    QPushButton *btnRemoveLink;
+    QComboBox *comboHeading;
 
     void mergeFormatOnWordOrSelection(const QTextCharFormat &format);
     void fontChanged(const QFont &f);
