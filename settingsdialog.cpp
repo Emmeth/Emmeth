@@ -35,11 +35,10 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QWidget(parent)
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowFlags(Qt::Window);
 
-    //languages list
-    QStringList languages;
-    languages << "English" << "Deutsch" << "עברית" << "Polski";
     cmbLanguages = new QComboBox();
-    cmbLanguages->addItems(languages);
+    cmbLanguages->addItem(tr("System language"), QString());
+    cmbLanguages->addItem(QStringLiteral("English"), QStringLiteral("en"));
+    cmbLanguages->addItem(QStringLiteral("Deutsch"), QStringLiteral("de"));
 
     //create buttons
     QPushButton *btnOk = new QPushButton();
@@ -66,11 +65,11 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QWidget(parent)
     //latin text font settings
     //font family
     QLabel *latinFontSettingsLabel = new QLabel(this);
-    latinFontSettingsLabel->setText("Latin Font Settings");
+    latinFontSettingsLabel->setText(tr("Latin Font Settings"));
     latinFontSettingsLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 
     //XXX for testing create a font Dialog
-    QPushButton *fontDialogButton = new QPushButton("Open Fonts Dialog", this);
+    QPushButton *fontDialogButton = new QPushButton(tr("Open Fonts Dialog"), this);
 
     connect(fontDialogButton, SIGNAL(clicked()), this, SLOT(openFontDialog()) );
 
@@ -188,29 +187,19 @@ SettingsDialog::~SettingsDialog(){
 }
 
 void SettingsDialog::loadSettings(){
-    //loads the settings
-    qDebug() << "load Settings";
     QSettings settings;
-    settings.beginGroup("Common");
-    QString sLanguage = settings.value("language").toString();
-    settings.endGroup();
-    qDebug() << sLanguage;
-    qDebug() << settings.allKeys();
-
-    //select the right language
-    if(sLanguage.isNull() == false){
-        cmbLanguages->setCurrentText(sLanguage);
-    }
-
-    //TODO: apply the language to the system.
+    const QString language = settings.value("Common/language").toString();
+    int index = cmbLanguages->findData(language);
+    if(index >= 0)
+        cmbLanguages->setCurrentIndex(index);
 }
 
 void SettingsDialog::saveSettings(){
     QSettings settings;
 
-    settings.beginGroup("Common");
-    settings.setValue("language", cmbLanguages->currentText());
-    settings.endGroup();
+    const QString oldLanguage = settings.value("Common/language").toString();
+    const QString newLanguage = cmbLanguages->currentData().toString();
+    settings.setValue("Common/language", newLanguage);
 
     if(auto *tm = ThemeManager::instance()){
         tm->setTheme(static_cast<ThemeManager::Theme>(cmbTheme->currentIndex()));
@@ -218,6 +207,10 @@ void SettingsDialog::saveSettings(){
     }
 
     saveBibleSettings();
+
+    if(oldLanguage != newLanguage)
+        QMessageBox::information(this, tr("Language Changed"),
+            tr("The language will be applied the next time you start Emmeth."));
 }
 
 void SettingsDialog::selectPage(Page page)
@@ -380,7 +373,7 @@ void SettingsDialog::openFontDialog(){
     //opens the font dialog
     bool ok;
 
-    QFont font = QFontDialog::getFont(&ok, QFont("Arial", 10), this, "Select Latin Font");
+    QFont font = QFontDialog::getFont(&ok, QFont("Arial", 10), this, tr("Select Latin Font"));
     latinFont = font; //TODO: refactor for general use.
 }
 

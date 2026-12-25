@@ -28,6 +28,7 @@ ICON = moleskine.icns
 
 SOURCES += main.cpp\
         mainwindow.cpp \
+    thememanager.cpp \
     xmlreader.cpp \
     bookstore.cpp \
     #htmlreader.cpp \
@@ -52,6 +53,9 @@ RESOURCES += \
     files.qrc
 
 DISTFILES += \
+    CMakeLists.txt \
+    CMakePresets.json \
+    Info.plist.in \
     README.md \
     GPL3.txt \
     GPL3.html \
@@ -78,6 +82,7 @@ HEADERS += \
     mainwindow.h \
     #pdfreader.h \
     settingsdialog.h \
+    thememanager.h \
     xmlreader.h \
     library.h \
     texteditor.h \

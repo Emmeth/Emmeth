@@ -68,8 +68,14 @@ qreal pointSize(const QFont &font)
 
 QString fontFamily(const QFont &font)
 {
-    const QStringList families = font.families();
-    return families.isEmpty() ? font.family() : families.first();
+    QStringList families = font.families();
+    families << font.family();
+    // Names starting with "." are private system fonts (macOS
+    // ".AppleSystemUIFont") that word processors do not know.
+    for(const QString &family : families)
+        if(!family.isEmpty() && !family.startsWith(QLatin1Char('.')))
+            return family;
+    return QStringLiteral("Arial");     // available in Word everywhere, covers Hebrew and Greek
 }
 
 bool hasColor(const QTextCharFormat &format)
@@ -307,7 +313,8 @@ QString docxParagraphProperties(const QTextBlockFormat &format, bool rightToLeft
                  .arg(pixelTwips(qMax<qreal>(0, format.topMargin())))
                  .arg(pixelTwips(qMax<qreal>(0, format.bottomMargin())));
     if(format.leftMargin() > 0 || format.textIndent() != 0){
-        props += QStringLiteral("<w:ind w:start=\"%1\" w:firstLine=\"%2\"/>")
+        // Transitional OOXML: "left" (Word reads it as the leading side in bidi paragraphs)
+        props += QStringLiteral("<w:ind w:left=\"%1\" w:firstLine=\"%2\"/>")
                      .arg(pixelTwips(qMax<qreal>(0, format.leftMargin())))
                      .arg(pixelTwips(qMax<qreal>(0, format.textIndent())));
     }
@@ -621,8 +628,11 @@ QByteArray toDocx(const Content &content)
         "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" "
         "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" "
         "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">"
-        "<dc:title>%1</dc:title><dc:source>%2</dc:source>"
+        // Only the elements of the OPC core properties schema are allowed;
+        // Word reports the whole file as damaged otherwise (e.g. dc:source).
+        "<dc:title>%1</dc:title><dc:description>%2</dc:description>"
         "<dcterms:created xsi:type=\"dcterms:W3CDTF\">%3</dcterms:created>"
+        "<dcterms:modified xsi:type=\"dcterms:W3CDTF\">%3</dcterms:modified>"
         "</cp:coreProperties>")
         .arg(xmlEscape(content.title), xmlEscape(content.bibliography),
              QDateTime::currentDateTimeUtc().toString(Qt::ISODate));

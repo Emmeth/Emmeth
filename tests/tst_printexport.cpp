@@ -23,6 +23,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextEdit>
+#include <QXmlStreamReader>
 #include <QtPrintSupport/QPrintPreviewWidget>
 
 #include "biblepassage.h"
@@ -665,6 +666,122 @@ private slots:
         QVERIFY(footer.contains("PAGE"));
         // unzip treats [] as a wildcard pattern
         QVERIFY(unzipEntry(file, "\\[Content_Types].xml").contains("wordprocessingml.document.main+xml"));
+    }
+
+    void docxFollowsTheSchema()
+    {
+        // Word refuses files ("may be damaged") that only lenient readers accept:
+        // unknown core properties, Strict-only attributes, wrong element order.
+        if(!toolAvailable("unzip"))
+            QSKIP("unzip is not available");
+        QTextDocument document;
+        document.setHtml("<p style='margin-left:20px; text-indent:10px'>Indented <b>bold</b></p>"
+                         "<p dir='rtl'>" + hebrew + "</p>");
+        QFont privateFont(".AppleSystemUIFont");
+        document.setDefaultFont(privateFont);
+        DocumentExporter::Content content;
+        content.document = &document;
+        content.title = "Genesis 1:1\u20137 (KJV)";
+        content.bibliography = "King James Bible (KJV).";
+        content.settings.mirrorMargins = true;
+        content.settings.gutterPosition = PrintSettings::GutterPosition::Top;
+        const QString file = out("schema.docx");
+        QVERIFY(DocumentExporter::exportTo(content, file, DocumentExporter::Format::Docx));
+
+        const QStringList parts = {"[Content_Types].xml", "_rels/.rels", "word/document.xml",
+                                   "word/_rels/document.xml.rels", "word/settings.xml",
+                                   "word/footer1.xml", "word/header1.xml", "docProps/core.xml"};
+        QHash<QString, QString> xml;
+        for(const QString &part : parts){
+            QString entry = part;
+            entry.replace("[", "\\[");                        // unzip pattern syntax
+            xml[part] = unzipEntry(file, entry);
+            QVERIFY2(!xml[part].isEmpty(), qPrintable(part));
+            QXmlStreamReader reader(xml[part]);
+            while(!reader.atEnd())
+                reader.readNext();
+            QVERIFY2(!reader.hasError(), qPrintable(part + ": " + reader.errorString()));
+        }
+
+        // Core properties: only the elements of the OPC schema
+        const QStringList allowedCore = {"category", "contentStatus", "created", "creator", "description",
+                                         "identifier", "keywords", "language", "lastModifiedBy", "lastPrinted",
+                                         "modified", "revision", "subject", "title", "version"};
+        QXmlStreamReader core(xml["docProps/core.xml"]);
+        int depth = 0;
+        QStringList coreElements;
+        while(!core.atEnd()){
+            core.readNext();
+            if(core.isStartElement() && ++depth == 2)
+                coreElements << core.name().toString();
+            else if(core.isEndElement())
+                --depth;
+        }
+        for(const QString &name : coreElements)
+            QVERIFY2(allowedCore.contains(name), qPrintable("core property " + name));
+        QVERIFY(coreElements.contains("title") && coreElements.contains("description"));
+        QVERIFY(xml["docProps/core.xml"].contains("King James Bible (KJV)."));
+
+        // Transitional attributes and real font names only
+        for(const QString &part : parts){
+            QVERIFY2(!xml[part].contains("w:start="), qPrintable(part));
+            QVERIFY2(!xml[part].contains("=\".AppleSystemUIFont\""), qPrintable(part));
+        }
+        QVERIFY(xml["word/document.xml"].contains("<w:ind w:left="));
+        QVERIFY(xml["word/document.xml"].contains("w:ascii=\"Arial\""));
+
+        // Child order of the elements Word validates strictly (ECMA-376 sequences)
+        const QHash<QString, QStringList> sequences = {
+            {"pPr", {"pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr",
+                     "suppressLineNumbers", "pBdr", "shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap",
+                     "overflowPunct", "topLinePunct", "autoSpaceDE", "autoSpaceDN", "bidi", "adjustRightInd",
+                     "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents", "suppressOverlap",
+                     "jc", "textDirection", "textAlignment", "textboxTightWrap", "outlineLvl", "divId",
+                     "cnfStyle", "rPr", "sectPr", "pPrChange"}},
+            {"rPr", {"rStyle", "rFonts", "b", "bCs", "i", "iCs", "caps", "smallCaps", "strike", "dstrike",
+                     "outline", "shadow", "emboss", "imprint", "noProof", "snapToGrid", "vanish", "webHidden",
+                     "color", "spacing", "w", "kern", "position", "sz", "szCs", "highlight", "u", "effect",
+                     "bdr", "shd", "fitText", "vertAlign", "rtl", "cs", "em", "lang", "eastAsianLayout",
+                     "specVanish", "oMath"}},
+            {"sectPr", {"headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz",
+                        "pgMar", "paperSrc", "pgBorders", "lnNumType", "pgNumType", "cols", "formProt",
+                        "vAlign", "noEndnote", "titlePg", "textDirection", "bidi", "rtlGutter", "docGrid"}},
+            {"settings", {"writeProtection", "view", "zoom", "removePersonalInformation",
+                          "removeDateAndTime", "doNotDisplayPageBoundaries", "displayBackgroundShape",
+                          "printPostScriptOverText", "printFractionalCharacterWidth", "printFormsData",
+                          "embedTrueTypeFonts", "embedSystemFonts", "saveSubsetFonts", "saveFormsData",
+                          "mirrorMargins", "alignBordersAndEdges", "bordersDoNotSurroundHeader",
+                          "bordersDoNotSurroundFooter", "gutterAtTop", "hideSpellingErrors",
+                          "hideGrammaticalErrors", "activeWritingStyle", "proofState", "formsDesign",
+                          "attachedTemplate", "linkStyles", "stylePaneFormatFilter", "stylePaneSortMethod",
+                          "documentType", "mailMerge", "revisionView", "trackRevisions", "doNotTrackMoves",
+                          "doNotTrackFormatting", "documentProtection", "autoFormatOverride",
+                          "styleLockTheme", "styleLockQFSet", "defaultTabStop", "compat"}},
+        };
+        int checked = 0;
+        for(const QString &part : {"word/document.xml", "word/footer1.xml", "word/header1.xml",
+                                   "word/settings.xml"}){
+            QXmlStreamReader reader(xml[part]);
+            QList<QPair<QString, int>> stack;          // container name, index of last child
+            while(!reader.atEnd()){
+                reader.readNext();
+                if(reader.isStartElement()){
+                    const QString name = reader.name().toString();
+                    if(!stack.isEmpty() && sequences.contains(stack.last().first)){
+                        const int index = sequences[stack.last().first].indexOf(name);
+                        QVERIFY2(index >= 0, qPrintable(part + ": unknown " + name + " in " + stack.last().first));
+                        QVERIFY2(index >= stack.last().second,
+                                 qPrintable(part + ": " + name + " out of order in " + stack.last().first));
+                        stack.last().second = index;
+                        ++checked;
+                    }
+                    stack.append({name, 0});
+                } else if(reader.isEndElement()){
+                    stack.removeLast();
+                }
+            }
+        }
+        QVERIFY(checked > 20);
     }
 
     void wordProcessorsReadTheFiles()

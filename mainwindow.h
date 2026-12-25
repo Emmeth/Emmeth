@@ -15,6 +15,7 @@
 #include <QMdiSubWindow>
 #include <QToolButton>
 #include <QPointer>
+#include <QDockWidget>
 #include "defaultbiblesettings.h"
 
 class TextEditor;
@@ -55,7 +56,6 @@ public:
      * @brief
      *
      */
-    void splashscreen();
     /**
      * @brief
      *
@@ -117,6 +117,7 @@ private slots:
      *
      */
     void on_actionLogin_triggered();
+    void on_action_Bookshop_triggered();
     /**
      * @brief
      *
@@ -174,23 +175,20 @@ private slots:
 private:
     Ui::MainWindow *ui; /**< TODO: describe */
     //QImage pdfImage;
-    QScrollArea *scrollArea; /**< TODO: describe */
     QString fileSaveName; /** The name of the file to be saved. */
     QMdiArea *mdiArea; /**< TODO: describe */
-    QGridLayout *gridLayout; /**< TODO: describe */
     QMenu *menuBibles = nullptr; /**< Library > Bibles, built from the registry */
     QMenu *menuDefaultBibles = nullptr; /**< Configured default bibles */
     QAction *actionOpenDefaultBible = nullptr;
     QToolButton *bibleToolButton = nullptr;
     QLabel *zoomLabel = nullptr;
     QPointer<ZoomController> zoomSource;
+    QPointer<QDockWidget> scriptingDock;   /**< Scripting panel, created on demand */
     QString book; /**< TODO: describe */
     QString library; /**< TODO: describe */
     QString libraryDirectory; /**< TODO: describe */
     QString chapter; /**< TODO: describe */
     QString verse; /**< TODO: describe */
-    QWidget *widget; /**< TODO: describe */
-    QHBoxLayout *hBoxLayoutTextedit; /**< TODO: describe */
     QFile file; /**< TODO: describe */
     QString fileName; /** The name of the file to be loaded. */
 
@@ -198,7 +196,6 @@ private:
      * @brief
      *
      */
-    void imageLabel();
     /**
      * @brief
      *
@@ -300,7 +297,6 @@ private:
      *
      * @param fileName
      */
-    void addPdf(QString fileName);
     /**
      * @brief
      *

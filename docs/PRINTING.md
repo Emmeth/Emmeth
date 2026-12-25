@@ -65,7 +65,7 @@ No plugin is required.
 
 ## Tests
 
-`PrintExportTest` (30 functions): colour modes (colour mapping, document
+`PrintExportTest` (31 functions): DOCX schema conformance (well-formed parts, allowed core properties, Transitional attributes, element order as checked by Word), colour modes (colour mapping, document
 conversion, rendered pages without colour pixels, RTF/HTML/DOCX/clipboard
 colours, migration of the old setting), page geometry (mirrored margins, gutter,
 landscape, invalid margins), persistence, passage ranges and selection

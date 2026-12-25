@@ -6,6 +6,7 @@
  *
  **********************************/
 #include "documentio.h"
+#include "documentimporter.h"
 #include "pathmanager.h"
 
 #include <QFile>
@@ -40,6 +41,10 @@ Format formatForPath(const QString &path)
         return Format::Html;
     if(suffix == QLatin1String("txt") || suffix == QLatin1String("text"))
         return Format::PlainText;
+    if(suffix == QLatin1String("docx"))
+        return Format::Docx;
+    if(suffix == QLatin1String("odt"))
+        return Format::Odt;
     return Format::Unsupported;
 }
 
@@ -107,6 +112,9 @@ bool load(QTextDocument *document, const QString &path, QString *error)
         return false;
     }
 
+    if(format == Format::Docx || format == Format::Odt)
+        return DocumentImporter::import(path, document, error);
+
     QString text;
     if(!readText(path, &text, error))
         return false;
@@ -144,7 +152,7 @@ QString serialize(const QTextDocument *document, Format format, const QFont *bas
 bool save(const QTextDocument *document, const QString &path, QString *error, const QFont *baseFont)
 {
     const Format format = formatForPath(path);
-    if(format == Format::Unsupported){
+    if(format == Format::Unsupported || format == Format::Docx || format == Format::Odt){
         if(error)
             *error = QObject::tr("Unsupported document type: %1").arg(QFileInfo(path).suffix());
         return false;

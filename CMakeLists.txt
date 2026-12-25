@@ -29,7 +29,10 @@ find_package(Qt6 REQUIRED COMPONENTS
     PrintSupport
     Xml
     Svg
+    LinguistTools
 )
+
+find_package(ZLIB REQUIRED)
 
 if(EMMETH_ENABLE_PDF)
     find_package(Qt6 COMPONENTS Pdf PdfWidgets)
@@ -47,8 +50,8 @@ set(EMMETH_SOURCES
     mainwindow.h
     xmlreader.cpp
     xmlreader.h
-    bookstore.cpp
-    bookstore.h
+    librarydialog.cpp
+    librarydialog.h
     aboutDialog.cpp
     aboutDialog.h
     jsonparser.cpp
@@ -57,8 +60,6 @@ set(EMMETH_SOURCES
     settingsdialog.h
     logindialog.cpp
     logindialog.h
-    library.cpp
-    library.h
     texteditor.cpp
     texteditor.h
     sqldatabase.cpp
@@ -81,6 +82,7 @@ set(EMMETH_SOURCES
     defaultbiblesettings.h
     biblewindow.cpp
     biblepassage.cpp
+    documentimporter.cpp
     documentexporter.cpp
     documentprinter.cpp
     printdialog.cpp
@@ -88,6 +90,7 @@ set(EMMETH_SOURCES
     wordbridge.cpp
     biblewindow.h
     biblepassage.h
+    documentimporter.h
     documentexporter.h
     documentprinter.h
     printdialog.h
@@ -104,7 +107,6 @@ set(EMMETH_SOURCES
 # --- UI Forms ---
 set(EMMETH_FORMS
     mainwindow.ui
-    bookstore.ui
 )
 
 # --- Resources ---
@@ -140,6 +142,7 @@ target_link_libraries(emmeth_core PUBLIC
     Qt6::PrintSupport
     Qt6::Xml
     Qt6::Svg
+    ZLIB::ZLIB
 )
 
 # Lucide icons (ISC/MIT, see assets/icons/lucide/LICENSE). qt_add_resources
@@ -182,6 +185,16 @@ qt_add_executable(Emmeth
 
 target_link_libraries(Emmeth PRIVATE emmeth_core)
 
+# --- Translations ---
+set(TS_FILES
+    translations/emmeth_de.ts
+)
+qt_add_translations(Emmeth
+    TS_FILES ${TS_FILES}
+    RESOURCE_PREFIX "/translations"
+    LUPDATE_OPTIONS -no-obsolete
+)
+
 # --- macOS bundle properties ---
 if(APPLE)
     set_target_properties(Emmeth PROPERTIES
@@ -217,7 +230,8 @@ if(BUILD_TESTING)
     function(emmeth_add_test name source)
         qt_add_executable(${name} ${source} tests/testsupport.h)
         target_link_libraries(${name} PRIVATE emmeth_core Qt6::Test)
-        target_compile_definitions(${name} PRIVATE FIXTURES_DIR="${FIXTURES_DIR}")
+        target_compile_definitions(${name} PRIVATE FIXTURES_DIR="${FIXTURES_DIR}"
+                                                   ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
         set_target_properties(${name} PROPERTIES MACOSX_BUNDLE FALSE)
         add_test(NAME ${ARGN} COMMAND ${name})
         set_tests_properties(${ARGN} PROPERTIES
@@ -230,6 +244,8 @@ if(BUILD_TESTING)
     emmeth_add_test(tst_navigation         tests/tst_navigation.cpp         NavigationTest)
     emmeth_add_test(tst_biblewindow        tests/tst_biblewindow.cpp        BibleWindowTest)
     emmeth_add_test(tst_printexport        tests/tst_printexport.cpp        PrintExportTest)
+    emmeth_add_test(tst_mainwindow         tests/tst_mainwindow.cpp         MainWindowTest)
+    emmeth_add_test(tst_assets             tests/tst_assets.cpp             AssetsTest)
     emmeth_add_test(tst_documentsave       tests/tst_documentsave.cpp       DocumentSaveTest)
     emmeth_add_test(tst_htmlroundtrip      tests/tst_htmlroundtrip.cpp      HtmlRoundtripTest)
     emmeth_add_test(tst_pathmanager        tests/tst_pathmanager.cpp        PathManagerTest)

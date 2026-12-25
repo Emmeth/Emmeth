@@ -24,15 +24,14 @@
 #include <QScrollArea>
 #include <QObject>
 
-AboutDialog::AboutDialog(QWidget *parent) : QWidget (parent)
+AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent)
 {
-    //initialize Dialog
-    QDialog *dialog = new QDialog;
-    dialog->setWindowTitle("About Emmeth");
-    QGridLayout *gridLayout = new QGridLayout;
+    // All widgets end up as children of this dialog (via the layouts).
+    setWindowTitle(tr("About Emmeth"));
+    QGridLayout *gridLayout = new QGridLayout(this);
 
-    QVBoxLayout *layout =new QVBoxLayout;
-    dialog->setWindowIcon(QIcon(":/assets/icons/Moleskine.ico"));
+    QVBoxLayout *layout = new QVBoxLayout;
+    setWindowIcon(QIcon(":/assets/icons/Moleskine.ico"));
 
     //Copyright
     QLabel *labelAbout = new QLabel(tr("<h1>About Emmeth - אמת</h1>"));
@@ -92,7 +91,6 @@ AboutDialog::AboutDialog(QWidget *parent) : QWidget (parent)
     //TODO
     //change file path to Application Directory
     QPixmap pixmap(":/appicon/assets/icons/128.png");
-    qDebug() << qApp->applicationDirPath();
     imageLabel->setPixmap(pixmap);
 
 
@@ -100,21 +98,15 @@ AboutDialog::AboutDialog(QWidget *parent) : QWidget (parent)
     imageLabel->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
 
     //Close button
-    QPushButton *btnClose = new QPushButton("Close");
-    QObject::connect(btnClose, SIGNAL(clicked(bool)),dialog,SLOT(close()));
-    //FIXME: On close application, close the widget too.
+    QPushButton *btnClose = new QPushButton(tr("Close"));
+    connect(btnClose, &QPushButton::clicked, this, &QDialog::accept);
 
     gridLayout->addWidget(imageLabel,0,0);
     gridLayout->addLayout(layout,0,1);
     gridLayout->addWidget(scrollArea,1,0,1,2);
     gridLayout->addWidget(btnClose,2,0,1,2);
 
-    dialog->setLayout(gridLayout);
-
-    dialog->setMinimumSize(500,200);
-    dialog->show();
-    dialog->raise();
-    dialog->activateWindow();
+    setMinimumSize(500, 200);
 }
 
 AboutDialog::~AboutDialog() {
