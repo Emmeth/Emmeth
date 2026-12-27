@@ -338,6 +338,48 @@ BibleResource ResourceRegistry::probe(const QString &path, QString *error)
         resource.id = QStringLiteral("bible:%1").arg(key);
         break;
     }
+    case xmlReader::Format::ZefaniaXml: {
+        QFile f(path);
+        QString bibleName, abbreviation, language;
+        if(f.open(QIODevice::ReadOnly)){
+            QXmlStreamReader x(&f);
+            bool inInfo = false;
+            while(!x.atEnd() && !x.hasError()){
+                const auto token = x.readNext();
+                if(token == QXmlStreamReader::StartElement){
+                    const QString tag = x.name().toString().toUpper();
+                    if(tag == QLatin1String("XMLBIBLE")){
+                        bibleName = x.attributes().value(QStringLiteral("biblename")).toString().simplified();
+                    } else if(tag == QLatin1String("INFORMATION")){
+                        inInfo = true;
+                    } else if(tag == QLatin1String("BIBLEBOOK")){
+                        break;
+                    } else if(inInfo){
+                        if(tag == QLatin1String("TITLE"))
+                            abbreviation = x.readElementText().simplified();
+                        else if(tag == QLatin1String("LANGUAGE"))
+                            language = x.readElementText().simplified().toLower();
+                    }
+                } else if(token == QXmlStreamReader::EndElement
+                           && x.name().compare(QLatin1String("INFORMATION"), Qt::CaseInsensitive) == 0){
+                    inInfo = false;
+                }
+            }
+        }
+        if(abbreviation.isEmpty())
+            abbreviation = bibleName.isEmpty() ? info.completeBaseName() : bibleName;
+        resource.abbreviation = abbreviation;
+        resource.title = bibleName.isEmpty() ? abbreviation : bibleName;
+        resource.language = language.isEmpty() ? QStringLiteral("en") : language;
+        const QList<BibleBook> books = xmlReader::readBooks(path, format);
+        for(const BibleBook &book : books){
+            resource.oldTestament |= book.oldTestament;
+            resource.newTestament |= book.newTestament;
+        }
+        const QString key = slug(abbreviation);
+        resource.id = QStringLiteral("zefania:%1").arg(key);
+        break;
+    }
     case xmlReader::Format::Unknown:
         if(error) *error = QObject::tr("Unsupported bible format: %1").arg(QDir::toNativeSeparators(path));
         return BibleResource();

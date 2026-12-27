@@ -88,7 +88,8 @@ public:
         Unknown,
         TanachXml,      ///< Tanach.us XML, one file per book (file or directory)
         SblgntXml,      ///< SBLGNT native XML (<sblgnt><book id>)
-        SimpleBibleXml  ///< <bible abbrev name><book num><chapter num><verse num>
+        SimpleBibleXml, ///< <bible abbrev name><book num><chapter num><verse num>
+        ZefaniaXml      ///< Zefania XML 2005/2009 (<XMLBIBLE><BIBLEBOOK><CHAPTER><VERS>)
     };
 
     static QString formatName(Format format);
@@ -130,6 +131,7 @@ private:
     static RenderedBook renderTanachBook(const QString &fileName);
     static RenderedBook renderSblgntBook(const QString &fileName, const QString &bookKey);
     static RenderedBook renderSimpleBibleBook(const QString &fileName, const QString &bookKey);
+    static RenderedBook renderZefaniaBook(const QString &fileName, const QString &bookKey);
 
     QXmlStreamReader xml; /**< TODO: describe */
 };

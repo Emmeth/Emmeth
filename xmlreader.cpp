@@ -379,6 +379,19 @@ const char *const kTanachOsis[] = {
 };
 static_assert(sizeof(kTanachOsis) == sizeof(kTanachOrder), "Tanach tables differ");
 
+// Protestant canon book numbers 1..66 → OSIS ids (Zefania bnumber attribute).
+const char *const kProtestantOsis[] = {
+    "Gen","Exod","Lev","Num","Deut","Josh","Judg","Ruth",
+    "1Sam","2Sam","1Kgs","2Kgs","1Chr","2Chr","Ezra","Neh",
+    "Esth","Job","Ps","Prov","Eccl","Song","Isa","Jer",
+    "Lam","Ezek","Dan","Hos","Joel","Amos","Obad","Jonah",
+    "Mic","Nah","Hab","Zeph","Hag","Zech","Mal",
+    "Matt","Mark","Luke","John","Acts","Rom","1Cor","2Cor",
+    "Gal","Eph","Phil","Col","1Thess","2Thess","1Tim","2Tim",
+    "Titus","Phlm","Heb","Jas","1Pet","2Pet","1John","2John",
+    "3John","Jude","Rev"
+};
+
 // Book ids of the SBLGNT XML edition and their OSIS ids.
 const OsisBook kSblgntOsis[] = {
     {"Mt","Matt"},{"Mk","Mark"},{"Lu","Luke"},{"Jn","John"},{"Ac","Acts"},
@@ -457,6 +470,7 @@ QString xmlReader::formatName(Format format)
     case Format::TanachXml:      return QStringLiteral("tanach-xml");
     case Format::SblgntXml:      return QStringLiteral("sblgnt-xml");
     case Format::SimpleBibleXml: return QStringLiteral("bible-xml");
+    case Format::ZefaniaXml:     return QStringLiteral("zefania-xml");
     case Format::Unknown:        break;
     }
     return QString();
@@ -464,9 +478,10 @@ QString xmlReader::formatName(Format format)
 
 xmlReader::Format xmlReader::formatFromName(const QString &name)
 {
-    if(name == QLatin1String("tanach-xml")) return Format::TanachXml;
+    if(name == QLatin1String("tanach-xml"))  return Format::TanachXml;
     if(name == QLatin1String("sblgnt-xml")) return Format::SblgntXml;
     if(name == QLatin1String("bible-xml"))  return Format::SimpleBibleXml;
+    if(name == QLatin1String("zefania-xml")) return Format::ZefaniaXml;
     return Format::Unknown;
 }
 
@@ -513,6 +528,8 @@ xmlReader::Format xmlReader::detectFormat(const QString &path)
         return Format::SblgntXml;
     if(root == QLatin1String("bible"))
         return Format::SimpleBibleXml;
+    if(root.compare(QLatin1String("XMLBIBLE"), Qt::CaseInsensitive) == 0)
+        return Format::ZefaniaXml;
     return Format::Unknown;
 }
 
@@ -545,6 +562,20 @@ QString xmlReader::osisBookName(const QString &osisId)
 
 QString xmlReader::osisIdForBook(Format format, const QString &bookKey)
 {
+    if(format == Format::ZefaniaXml){
+        bool ok = false;
+        int num = bookKey.toInt(&ok);
+        if(ok && num >= 1 && num <= static_cast<int>(std::size(kProtestantOsis)))
+            return QString::fromLatin1(kProtestantOsis[num - 1]);
+        // bsname might already be an OSIS id
+        for(const OsisBook &book : kOldTestament)
+            if(bookKey.compare(QLatin1String(book.id), Qt::CaseInsensitive) == 0)
+                return QString::fromLatin1(book.id);
+        for(const OsisBook &book : kNewTestament)
+            if(bookKey.compare(QLatin1String(book.id), Qt::CaseInsensitive) == 0)
+                return QString::fromLatin1(book.id);
+        return QString();
+    }
     QString candidate = bookKey;
     if(format == Format::TanachXml){
         const QString stem = bookKey.endsWith(QLatin1String(".xml"), Qt::CaseInsensitive)
@@ -706,6 +737,49 @@ QString xmlReader::bibliography(const QString &path, Format format)
         }
         return QString();
     }
+    case Format::ZefaniaXml: {
+        QFile file(path);
+        if(!file.open(QIODevice::ReadOnly))
+            return QString();
+        QXmlStreamReader xml(&file);
+        QString title, description, publisher;
+        bool inInfo = false;
+        while(!xml.atEnd() && !xml.hasError()){
+            const auto token = xml.readNext();
+            if(token == QXmlStreamReader::EndElement
+               && xml.name().compare(QLatin1String("INFORMATION"), Qt::CaseInsensitive) == 0){
+                break;
+            }
+            if(token != QXmlStreamReader::StartElement)
+                continue;
+            const QString tag = xml.name().toString().toUpper();
+            if(tag == QLatin1String("INFORMATION")){
+                inInfo = true;
+            } else if(tag == QLatin1String("BIBLEBOOK")){
+                break;
+            } else if(inInfo){
+                if(tag == QLatin1String("TITLE"))
+                    title = xml.readElementText().simplified();
+                else if(tag == QLatin1String("DESCRIPTION"))
+                    description = xml.readElementText().simplified();
+                else if(tag == QLatin1String("PUBLISHER"))
+                    publisher = xml.readElementText().simplified();
+            }
+        }
+        if(title.isEmpty()){
+            const QString biblename = [&]{
+                QFile f2(path);
+                if(!f2.open(QIODevice::ReadOnly)) return QString();
+                QXmlStreamReader x2(&f2);
+                while(!x2.atEnd())
+                    if(x2.readNext() == QXmlStreamReader::StartElement)
+                        return x2.attributes().value(QStringLiteral("biblename")).toString().simplified();
+                return QString();
+            }();
+            title = biblename.isEmpty() ? QFileInfo(path).baseName() : biblename;
+        }
+        return joinSentences({title, description, publisher});
+    }
     case Format::Unknown:
         break;
     }
@@ -797,6 +871,27 @@ QList<BibleBook> xmlReader::readBookList(const QString &path, Format format)
         return books;
     }
 
+    if(format == Format::ZefaniaXml){
+        while(!xml.atEnd() && !xml.hasError()){
+            if(xml.readNext() != QXmlStreamReader::StartElement
+               || xml.name().compare(QLatin1String("BIBLEBOOK"), Qt::CaseInsensitive) != 0)
+                continue;
+            BibleBook book;
+            book.key = xml.attributes().value(QStringLiteral("bnumber")).toString();
+            book.name = xml.attributes().value(QStringLiteral("bname")).toString();
+            if(book.name.isEmpty())
+                book.name = xml.attributes().value(QStringLiteral("bsname")).toString();
+            if(book.name.isEmpty())
+                book.name = osisBookName(osisIdForBook(Format::ZefaniaXml, book.key));
+            book.file = path;
+            book.oldTestament = isOldTestamentBook(osisIdForBook(Format::ZefaniaXml, book.key));
+            book.newTestament = isNewTestamentBook(osisIdForBook(Format::ZefaniaXml, book.key));
+            xml.skipCurrentElement();
+            books << book;
+        }
+        return books;
+    }
+
     if(format == Format::SimpleBibleXml){
         while(!xml.atEnd() && !xml.hasError()){
             if(xml.readNext() != QXmlStreamReader::StartElement || xml.name() != QLatin1String("book"))
@@ -841,6 +936,8 @@ RenderedBook xmlReader::renderBook(const QString &path, Format format, const QSt
         return renderSblgntBook(path, bookKey);
     case Format::SimpleBibleXml:
         return renderSimpleBibleBook(path, bookKey);
+    case Format::ZefaniaXml:
+        return renderZefaniaBook(path, bookKey);
     case Format::Unknown:
         break;
     }
@@ -1128,9 +1225,125 @@ RenderedBook xmlReader::renderSimpleBibleBook(const QString &fileName, const QSt
     return book;
 }
 
+RenderedBook xmlReader::renderZefaniaBook(const QString &fileName, const QString &bookKey)
+{
+    RenderedBook book;
+    QFile file(fileName);
+    if(!file.open(QIODevice::ReadOnly)){
+        book.error = file.errorString();
+        return book;
+    }
+
+    QXmlStreamReader xml(&file);
+    QString html;
+    QString sample;
+    bool found = false;
+    int chapterIndex = 0;
+    int maxVerse = 0;
+
+    while(!xml.atEnd() && !xml.hasError()){
+        const auto token = xml.readNext();
+        if(!found){
+            if(token == QXmlStreamReader::StartElement
+               && xml.name().compare(QLatin1String("BIBLEBOOK"), Qt::CaseInsensitive) == 0){
+                const QString num = xml.attributes().value(QStringLiteral("bnumber")).toString();
+                if(bookKey.isEmpty() || num == bookKey){
+                    found = true;
+                    QString bookName = xml.attributes().value(QStringLiteral("bname")).toString();
+                    if(bookName.isEmpty())
+                        bookName = xml.attributes().value(QStringLiteral("bsname")).toString();
+                    if(bookName.isEmpty())
+                        bookName = osisBookName(osisIdForBook(Format::ZefaniaXml, num));
+                    html += QStringLiteral("<h1%1 style=\"color:%2;\">%3</h1>")
+                                .arg(kDirMarker, kChapterColor, bookName.toHtmlEscaped());
+                } else {
+                    xml.skipCurrentElement();
+                }
+            }
+            continue;
+        }
+
+        if(token == QXmlStreamReader::EndElement){
+            const QString tag = xml.name().toString().toUpper();
+            if(tag == QLatin1String("BIBLEBOOK"))
+                break;
+            if(tag == QLatin1String("CHAPTER"))
+                html += QStringLiteral("</p>");
+            continue;
+        }
+        if(token != QXmlStreamReader::StartElement)
+            continue;
+
+        const QString tag = xml.name().toString().toUpper();
+        if(tag == QLatin1String("CHAPTER")){
+            if(chapterIndex > 0)
+                book.verseCounts << maxVerse;
+            ++chapterIndex;
+            maxVerse = 0;
+            const QString label = xml.attributes().value(QStringLiteral("cnumber")).toString();
+            book.chapters << label;
+            html += chapterHeading(chapterIndex, label);
+            html += QStringLiteral("<p%1>").arg(kDirMarker);
+        } else if(tag == QLatin1String("VERS") && chapterIndex > 0){
+            const QString verse = xml.attributes().value(QStringLiteral("vnumber")).toString();
+            maxVerse = qMax(maxVerse, verse.toInt());
+            html += verseAnchor(chapterIndex, verse);
+
+            int depth = 1;
+            while(depth > 0 && !xml.atEnd() && !xml.hasError()){
+                const auto t = xml.readNext();
+                if(t == QXmlStreamReader::Characters){
+                    const QString text = xml.text().toString();
+                    if(sample.size() < 400)
+                        sample += text;
+                    appendText(html, text);
+                } else if(t == QXmlStreamReader::StartElement){
+                    const QString el = xml.name().toString().toUpper();
+                    if(el == QLatin1String("NOTE") || el == QLatin1String("XREF")){
+                        xml.skipCurrentElement();
+                        continue;
+                    }
+                    ++depth;
+                    if(el == QLatin1String("STYLE")){
+                        const QString css = xml.attributes().value(QStringLiteral("css")).toString();
+                        if(!css.isEmpty())
+                            html += QStringLiteral("<span style=\"%1\">").arg(css.toHtmlEscaped());
+                        else
+                            html += QStringLiteral("<span>");
+                    }
+                } else if(t == QXmlStreamReader::EndElement){
+                    --depth;
+                    const QString el = xml.name().toString().toUpper();
+                    if(el == QLatin1String("STYLE"))
+                        html += QStringLiteral("</span>");
+                }
+            }
+            if(!html.endsWith(QLatin1Char(' ')))
+                html += QLatin1Char(' ');
+        } else if(tag == QLatin1String("CAPTION") || tag == QLatin1String("TITLE")){
+            html += QStringLiteral("<h2%1>%2</h2>")
+                        .arg(kDirMarker, xml.readElementText(QXmlStreamReader::IncludeChildElements)
+                                              .simplified().toHtmlEscaped());
+        }
+    }
+
+    if(xml.hasError()){
+        book.error = xml.errorString();
+        return book;
+    }
+    if(!found){
+        book.error = QObject::tr("Book %1 not found.").arg(bookKey);
+        return book;
+    }
+    if(chapterIndex > 0)
+        book.verseCounts << maxVerse;
+    book.rightToLeft = isHebrewText(sample);
+    finish(book, html);
+    return book;
+}
+
 //TODO: tanach-xml full
 //TODO: read multiple XML Versions
-//TODO: Zefania XML
 //TODO: XSEM from SIL
 //TODO: OSIS http://www.bibletechnologies.net/ http://www.crosswire.org/study/
 //TODO: ThML http://www.ccel.org/ThML/
