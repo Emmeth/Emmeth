@@ -167,6 +167,7 @@ MainWindow::MainWindow(QWidget *parent) :
     zoomLabel->setObjectName("zoomLabel");
     statusBar()->addPermanentWidget(zoomLabel);
     connect(mdiArea, &QMdiArea::subWindowActivated, this, &MainWindow::activeWindowChanged);
+    connect(ui->menuWindows, &QMenu::aboutToShow, this, &MainWindow::updateWindowMenu);
     activeWindowChanged();
 
     QSettings settings;
@@ -674,12 +675,80 @@ void MainWindow::on_action_Fullscreen_triggered()
 
 void MainWindow::on_action_Cascade_triggered()
 {
-    if(mdiArea) mdiArea->cascadeSubWindows();
+    if(mdiArea) {
+        mdiArea->setViewMode(QMdiArea::SubWindowView);
+        ui->action_TabbedView->setChecked(false);
+        mdiArea->cascadeSubWindows();
+    }
 }
 
 void MainWindow::on_action_Tile_triggered()
 {
-    if(mdiArea) mdiArea->tileSubWindows();
+    if(mdiArea) {
+        mdiArea->setViewMode(QMdiArea::SubWindowView);
+        ui->action_TabbedView->setChecked(false);
+        mdiArea->tileSubWindows();
+    }
+}
+
+void MainWindow::on_action_TabbedView_triggered(bool checked)
+{
+    if(!mdiArea) return;
+    if(checked) {
+        mdiArea->setViewMode(QMdiArea::TabbedView);
+        mdiArea->setTabsClosable(true);
+        mdiArea->setTabsMovable(true);
+    } else {
+        mdiArea->setViewMode(QMdiArea::SubWindowView);
+    }
+}
+
+void MainWindow::on_action_NextWindow_triggered()
+{
+    if(mdiArea) mdiArea->activateNextSubWindow();
+}
+
+void MainWindow::on_action_PreviousWindow_triggered()
+{
+    if(mdiArea) mdiArea->activatePreviousSubWindow();
+}
+
+void MainWindow::on_action_CloseWindow_triggered()
+{
+    if(mdiArea && mdiArea->activeSubWindow())
+        mdiArea->activeSubWindow()->close();
+}
+
+void MainWindow::updateWindowMenu()
+{
+    static QList<QAction *> windowActions;
+    for(QAction *a : windowActions)
+        ui->menuWindows->removeAction(a);
+    qDeleteAll(windowActions);
+    windowActions.clear();
+
+    if(!mdiArea) return;
+    const QList<QMdiSubWindow *> windows = mdiArea->subWindowList();
+    if(windows.isEmpty()) return;
+
+    auto *sep = ui->menuWindows->addSeparator();
+    windowActions.append(sep);
+
+    for(int i = 0; i < windows.size(); ++i) {
+        QMdiSubWindow *w = windows.at(i);
+        QString title = w->windowTitle();
+        if(title.isEmpty())
+            title = tr("Untitled");
+        QString text = (i < 9) ? tr("&%1 %2").arg(i + 1).arg(title) : title;
+
+        QAction *action = ui->menuWindows->addAction(text);
+        action->setCheckable(true);
+        action->setChecked(w == mdiArea->activeSubWindow());
+        connect(action, &QAction::triggered, this, [this, w]() {
+            mdiArea->setActiveSubWindow(w);
+        });
+        windowActions.append(action);
+    }
 }
 
 void MainWindow::on_actionZoomIn_triggered()

@@ -454,465 +454,500 @@ Die Datei wird nicht gelöscht.</translation>
         <translation>&amp;Fenster</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="86"/>
+        <location filename="../mainwindow.ui" line="91"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="493"/>
         <source>&amp;Help</source>
         <translation>&amp;Hilfe</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="96"/>
+        <location filename="../mainwindow.ui" line="101"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="494"/>
         <source>E&amp;xtras</source>
         <translation>E&amp;xtras</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="109"/>
+        <location filename="../mainwindow.ui" line="114"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="495"/>
         <source>Tools</source>
         <translation>Werkzeuge</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="113"/>
+        <location filename="../mainwindow.ui" line="118"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="496"/>
         <source>Analytics</source>
         <translation>Analyse</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="125"/>
+        <location filename="../mainwindow.ui" line="130"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="497"/>
         <source>Features</source>
         <translation>Funktionen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="147"/>
+        <location filename="../mainwindow.ui" line="152"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="498"/>
         <source>toolBar</source>
         <translation>Werkzeugleiste</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="178"/>
+        <location filename="../mainwindow.ui" line="183"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="370"/>
         <source>&amp;Quit</source>
         <translation>&amp;Beenden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="187"/>
+        <location filename="../mainwindow.ui" line="192"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="371"/>
         <source>&amp;About</source>
         <translation>&amp;Über</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="196"/>
+        <location filename="../mainwindow.ui" line="201"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="372"/>
         <source>&amp;Open</source>
         <translation>&amp;Öffnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="199"/>
+        <location filename="../mainwindow.ui" line="204"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="374"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="208"/>
+        <location filename="../mainwindow.ui" line="213"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="376"/>
         <source>&amp;Save</source>
         <translation>&amp;Speichern</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="211"/>
+        <location filename="../mainwindow.ui" line="216"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="378"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="220"/>
+        <location filename="../mainwindow.ui" line="225"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="380"/>
         <source>&amp;Print</source>
         <translation>&amp;Drucken</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="223"/>
+        <location filename="../mainwindow.ui" line="228"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="382"/>
         <source>Ctrl+P</source>
         <translation>Ctrl+P</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="232"/>
+        <location filename="../mainwindow.ui" line="237"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="384"/>
         <source>Save &amp;As</source>
         <translation>Speichern &amp;unter</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="235"/>
+        <location filename="../mainwindow.ui" line="240"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="386"/>
         <source>Ctrl+Shift+S</source>
         <translation>Ctrl+Shift+S</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="244"/>
+        <location filename="../mainwindow.ui" line="249"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="388"/>
         <source>&amp;Settings</source>
         <translation>&amp;Einstellungen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="253"/>
+        <location filename="../mainwindow.ui" line="258"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="389"/>
         <source>About Book</source>
         <translation>Über das Buch</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="258"/>
+        <location filename="../mainwindow.ui" line="263"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="390"/>
         <source>Content</source>
         <translation>Inhalt</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="267"/>
+        <location filename="../mainwindow.ui" line="272"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="391"/>
         <source>&amp;Plugins</source>
         <translation>&amp;Plugins</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="272"/>
+        <location filename="../mainwindow.ui" line="277"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="392"/>
         <source>Contextual Help</source>
         <translation>Kontexthilfe</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="275"/>
+        <location filename="../mainwindow.ui" line="280"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="394"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="280"/>
+        <location filename="../mainwindow.ui" line="285"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="396"/>
         <source>&amp;Index</source>
         <translation>&amp;Index</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="289"/>
+        <location filename="../mainwindow.ui" line="294"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="397"/>
         <source>New</source>
         <translation>Neu</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="292"/>
+        <location filename="../mainwindow.ui" line="297"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="399"/>
         <source>New File</source>
         <translation>Neue Datei</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="295"/>
+        <location filename="../mainwindow.ui" line="300"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="402"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="304"/>
+        <location filename="../mainwindow.ui" line="309"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="404"/>
         <source>Copy</source>
         <translation>Kopieren</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="307"/>
+        <location filename="../mainwindow.ui" line="312"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="406"/>
         <source>Ctrl+C</source>
         <translation>Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="316"/>
-        <location filename="../mainwindow.ui" line="319"/>
+        <location filename="../mainwindow.ui" line="321"/>
+        <location filename="../mainwindow.ui" line="324"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="408"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="410"/>
         <source>Cut</source>
         <translation>Ausschneiden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="322"/>
+        <location filename="../mainwindow.ui" line="327"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="413"/>
         <source>Ctrl+X</source>
         <translation>Ctrl+X</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="331"/>
-        <location filename="../mainwindow.ui" line="334"/>
+        <location filename="../mainwindow.ui" line="336"/>
+        <location filename="../mainwindow.ui" line="339"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="415"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="417"/>
         <source>Paste</source>
         <translation>Einfügen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="337"/>
+        <location filename="../mainwindow.ui" line="342"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="420"/>
         <source>Ctrl+V</source>
         <translation>Ctrl+V</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="346"/>
+        <location filename="../mainwindow.ui" line="351"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="422"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="349"/>
+        <location filename="../mainwindow.ui" line="354"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="424"/>
         <source>undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="352"/>
+        <location filename="../mainwindow.ui" line="357"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="427"/>
         <source>Ctrl+Z</source>
         <translation>Ctrl+Z</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="361"/>
+        <location filename="../mainwindow.ui" line="366"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="429"/>
         <source>Redo</source>
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="364"/>
+        <location filename="../mainwindow.ui" line="369"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="431"/>
         <source>redo</source>
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="367"/>
+        <location filename="../mainwindow.ui" line="372"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="434"/>
         <source>Ctrl+Y</source>
         <translation>Ctrl+Y</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="376"/>
+        <location filename="../mainwindow.ui" line="381"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="436"/>
         <source>Login</source>
         <translation>Anmelden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="385"/>
+        <location filename="../mainwindow.ui" line="390"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="437"/>
         <source>ZoomIn</source>
         <translation>Vergrößern</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="388"/>
+        <location filename="../mainwindow.ui" line="393"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="439"/>
         <source>zoom in</source>
         <translation>Vergrößern</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="391"/>
+        <location filename="../mainwindow.ui" line="396"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="442"/>
         <source>Ctrl++</source>
         <translation>Ctrl++</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="400"/>
+        <location filename="../mainwindow.ui" line="405"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="444"/>
         <source>ZoomOut</source>
         <translation>Verkleinern</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="403"/>
+        <location filename="../mainwindow.ui" line="408"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="446"/>
         <source>zoom out</source>
         <translation>Verkleinern</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="406"/>
+        <location filename="../mainwindow.ui" line="411"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="449"/>
         <source>Ctrl+-</source>
         <translation>Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="415"/>
+        <location filename="../mainwindow.ui" line="420"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="451"/>
         <source>ZoomOriginal</source>
         <translation>Originalgröße</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="418"/>
+        <location filename="../mainwindow.ui" line="423"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="453"/>
         <source>zoom original size</source>
         <translation>Originalgröße</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="421"/>
+        <location filename="../mainwindow.ui" line="426"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="456"/>
         <source>Ctrl+0</source>
         <translation>Ctrl+0</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="426"/>
+        <location filename="../mainwindow.ui" line="431"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="458"/>
-        <location filename="../mainwindow.cpp" line="770"/>
+        <location filename="../mainwindow.cpp" line="839"/>
         <source>&amp;Library</source>
         <translation>&amp;Bibliothek</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="431"/>
+        <location filename="../mainwindow.ui" line="436"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="459"/>
         <source>&amp;Bookshop</source>
         <translation>Buch&amp;laden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="436"/>
+        <location filename="../mainwindow.ui" line="441"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="460"/>
-        <location filename="../mainwindow.cpp" line="671"/>
+        <location filename="../mainwindow.cpp" line="672"/>
         <source>&amp;Fullscreen</source>
         <translation>&amp;Vollbild</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="439"/>
+        <location filename="../mainwindow.ui" line="444"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="462"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="444"/>
+        <location filename="../mainwindow.ui" line="449"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="464"/>
         <source>&amp;Cascade</source>
         <translation>&amp;Kaskade</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="449"/>
+        <location filename="../mainwindow.ui" line="454"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="465"/>
         <source>&amp;Tile</source>
         <translation>&amp;Nebeneinander</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="454"/>
+        <location filename="../mainwindow.ui" line="462"/>
+        <source>Ta&amp;bbed View</source>
+        <translation>&amp;Tab-Ansicht</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="467"/>
+        <source>&amp;Next Window</source>
+        <translation>&amp;Nächstes Fenster</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="470"/>
+        <source>Ctrl+Tab</source>
+        <translation>Ctrl+Tab</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="475"/>
+        <source>&amp;Previous Window</source>
+        <translation>&amp;Vorheriges Fenster</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="478"/>
+        <source>Ctrl+Shift+Tab</source>
+        <translation>Ctrl+Shift+Tab</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="483"/>
+        <source>C&amp;lose Window</source>
+        <translation>Fenster sch&amp;ließen</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="486"/>
+        <source>Ctrl+W</source>
+        <translation>Ctrl+W</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.ui" line="491"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="466"/>
-        <location filename="../mainwindow.cpp" line="774"/>
+        <location filename="../mainwindow.cpp" line="843"/>
         <source>&amp;Dictionaries</source>
         <translation>&amp;Wörterbücher</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="459"/>
+        <location filename="../mainwindow.ui" line="496"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="467"/>
-        <location filename="../mainwindow.cpp" line="775"/>
+        <location filename="../mainwindow.cpp" line="844"/>
         <source>&amp;Lexicas</source>
         <translation>&amp;Lexika</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="464"/>
+        <location filename="../mainwindow.ui" line="501"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="468"/>
         <source>Westminster Leningrad Codex</source>
         <translation>Westminster Leningrad Codex</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="469"/>
+        <location filename="../mainwindow.ui" line="506"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="469"/>
         <source>Advanced &amp;Search</source>
         <translation>Erweiterte &amp;Suche</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="474"/>
+        <location filename="../mainwindow.ui" line="511"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="470"/>
         <source>Word Statitics</source>
         <translation>Wortstatistik</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="479"/>
+        <location filename="../mainwindow.ui" line="516"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="471"/>
         <source>Word Analysis</source>
         <translation>Wortanalyse</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="484"/>
+        <location filename="../mainwindow.ui" line="521"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="472"/>
         <source>Syntactical Analysis</source>
         <translation>Syntaktische Analyse</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="489"/>
+        <location filename="../mainwindow.ui" line="526"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="473"/>
         <source>Maps</source>
         <translation>Karten</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="494"/>
+        <location filename="../mainwindow.ui" line="531"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="474"/>
         <source>Timelines</source>
         <translation>Zeitleisten</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="499"/>
+        <location filename="../mainwindow.ui" line="536"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="475"/>
         <source>Videos</source>
         <translation>Videos</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="504"/>
+        <location filename="../mainwindow.ui" line="541"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="476"/>
         <source>Graphics</source>
         <translation>Grafiken</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="509"/>
+        <location filename="../mainwindow.ui" line="546"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="477"/>
         <source>3D Models</source>
         <translation>3D-Modelle</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="514"/>
+        <location filename="../mainwindow.ui" line="551"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="478"/>
         <source>Style Analysis</source>
         <translation>Stilanalyse</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="519"/>
+        <location filename="../mainwindow.ui" line="556"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="479"/>
         <source>Semantical Analysis</source>
         <translation>Semantische Analyse</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="524"/>
+        <location filename="../mainwindow.ui" line="561"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="480"/>
         <source>Hebrew Calendar</source>
         <translation>Hebräischer Kalender</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="529"/>
+        <location filename="../mainwindow.ui" line="566"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="481"/>
         <source>Gematria calculator</source>
         <translation>Gematria-Rechner</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="534"/>
+        <location filename="../mainwindow.ui" line="571"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="482"/>
         <source>Symbols</source>
         <translation>Symbole</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="539"/>
+        <location filename="../mainwindow.ui" line="576"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="483"/>
         <source>Scripts</source>
         <translation>Skripte</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="544"/>
+        <location filename="../mainwindow.ui" line="581"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="484"/>
         <source>Aleppo Codex</source>
         <translation>Aleppo Codex</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="549"/>
+        <location filename="../mainwindow.ui" line="586"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="485"/>
         <source>BHS</source>
         <translation>BHS</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="558"/>
+        <location filename="../mainwindow.ui" line="595"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="486"/>
         <source>&amp;New</source>
         <translation>&amp;Neu</translation>
     </message>
     <message>
-        <location filename="../mainwindow.ui" line="561"/>
+        <location filename="../mainwindow.ui" line="598"/>
         <location filename="../build/qt6-debug/emmeth_core_autogen/include/ui_mainwindow.h" line="488"/>
         <source>Create a new file.</source>
         <translation>Neue Datei erstellen.</translation>
@@ -968,18 +1003,18 @@ Die Datei wird nicht gelöscht.</translation>
         <translation>Zoom auf 100% zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="219"/>
-        <location filename="../mainwindow.cpp" line="366"/>
+        <location filename="../mainwindow.cpp" line="220"/>
+        <location filename="../mainwindow.cpp" line="367"/>
         <source>Error</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="220"/>
+        <location filename="../mainwindow.cpp" line="221"/>
         <source>Could not open file</source>
         <translation>Datei konnte nicht geöffnet werden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="239"/>
+        <location filename="../mainwindow.cpp" line="240"/>
         <source>Load file</source>
         <translation>Datei öffnen</translation>
     </message>
@@ -988,7 +1023,7 @@ Die Datei wird nicht gelöscht.</translation>
         <translation type="vanished">Emmeth-Dateien (*.emt);; XML-Dateien (*.xml);;PDF-Dateien (*.pdf);;Textdateien (*.txt);;HTML-Dateien (*.htm *.html)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="257"/>
+        <location filename="../mainwindow.cpp" line="258"/>
         <source>Load files</source>
         <translation>Dateien öffnen</translation>
     </message>
@@ -997,226 +1032,236 @@ Die Datei wird nicht gelöscht.</translation>
         <translation type="vanished">Emmeth-Dateien (*.emt);; XML-Dateien (*.xml);; PDF-Dateien (*.pdf);; Textdateien (*.txt);; HTML-Dateien (*.html *.htm</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="241"/>
+        <location filename="../mainwindow.cpp" line="242"/>
         <source>Emmeth Files (*.emt);; XML Files (*.xml);;PDF Files (*.pdf);;Word Documents (*.docx);;OpenDocument Text (*.odt);;TXT Files (*.txt);;HTML Files (*.htm *.html)</source>
         <translation>Emmeth-Dateien (*.emt);; XML-Dateien (*.xml);;PDF-Dateien (*.pdf);;Word-Dokumente (*.docx);;OpenDocument-Text (*.odt);;Textdateien (*.txt);;HTML-Dateien (*.htm *.html)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="259"/>
+        <location filename="../mainwindow.cpp" line="260"/>
         <source>Emmeth Files (*.emt);; XML Files (*.xml);; PDF Files (*.pdf);; Word Documents (*.docx);; OpenDocument Text (*.odt);; TXT Files (*.txt);; HTML Files (*.html *.htm)</source>
         <translation>Emmeth-Dateien (*.emt);; XML-Dateien (*.xml);; PDF-Dateien (*.pdf);; Word-Dokumente (*.docx);; OpenDocument-Text (*.odt);; Textdateien (*.txt);; HTML-Dateien (*.html *.htm)</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="286"/>
-        <location filename="../mainwindow.cpp" line="305"/>
+        <location filename="../mainwindow.cpp" line="287"/>
+        <location filename="../mainwindow.cpp" line="306"/>
         <source>The active window is not an editable document.</source>
         <translation>Das aktive Fenster ist kein bearbeitbares Dokument.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="291"/>
-        <location filename="../mainwindow.cpp" line="310"/>
+        <location filename="../mainwindow.cpp" line="292"/>
+        <location filename="../mainwindow.cpp" line="311"/>
         <source>File saved</source>
         <translation>Datei gespeichert</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="367"/>
+        <location filename="../mainwindow.cpp" line="368"/>
         <source>Cannot open file %1:
 %2</source>
         <translation>Datei %1 kann nicht geöffnet werden:
 %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="370"/>
-        <location filename="../mainwindow.cpp" line="938"/>
+        <location filename="../mainwindow.cpp" line="371"/>
+        <location filename="../mainwindow.cpp" line="1007"/>
         <source>Opened %1</source>
         <translation>%1 geöffnet</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="420"/>
+        <location filename="../mainwindow.cpp" line="421"/>
         <source>PDF</source>
         <translation>PDF</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="421"/>
+        <location filename="../mainwindow.cpp" line="422"/>
         <source>PDF documents are not supported in this build.</source>
         <translation>PDF-Dokumente werden in dieser Version nicht unterstützt.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="452"/>
+        <location filename="../mainwindow.cpp" line="453"/>
         <source>Are you sure you want to close the application?</source>
         <translation>Möchtest du die Anwendung wirklich beenden?</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="453"/>
+        <location filename="../mainwindow.cpp" line="454"/>
         <source>Remind me again.</source>
         <translation>Erneut erinnern.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="541"/>
+        <location filename="../mainwindow.cpp" line="542"/>
         <source>Print</source>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="542"/>
+        <location filename="../mainwindow.cpp" line="543"/>
         <source>Open a bible or a document to print or export it.</source>
         <translation>Öffne eine Bibel oder ein Dokument, um es zu drucken oder zu exportieren.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="638"/>
-        <location filename="../mainwindow.cpp" line="646"/>
+        <location filename="../mainwindow.cpp" line="639"/>
+        <location filename="../mainwindow.cpp" line="647"/>
         <source>Book Info</source>
         <translation>Buchinformation</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="639"/>
+        <location filename="../mainwindow.cpp" line="640"/>
         <source>Open a bible window to see information about it.</source>
         <translation>Öffne ein Bibelfenster, um Informationen darüber zu sehen.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="644"/>
+        <location filename="../mainwindow.cpp" line="645"/>
         <source>Old Testament</source>
         <translation>Altes Testament</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="645"/>
+        <location filename="../mainwindow.cpp" line="646"/>
         <source>New Testament</source>
         <translation>Neues Testament</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="647"/>
+        <location filename="../mainwindow.cpp" line="648"/>
         <source>&lt;b&gt;%1&lt;/b&gt;&lt;br/&gt;Book: %2&lt;br/&gt;Language: %3&lt;br/&gt;Content: %4&lt;br/&gt;Format: %5&lt;br/&gt;Identifier: %6&lt;br/&gt;Location: %7</source>
         <translation>&lt;b&gt;%1&lt;/b&gt;&lt;br/&gt;Buch: %2&lt;br/&gt;Sprache: %3&lt;br/&gt;Inhalt: %4&lt;br/&gt;Format: %5&lt;br/&gt;Kennung: %6&lt;br/&gt;Speicherort: %7</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="668"/>
+        <location filename="../mainwindow.cpp" line="669"/>
         <source>Exit &amp;Fullscreen</source>
         <translation>&amp;Vollbild beenden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="724"/>
+        <location filename="../mainwindow.cpp" line="741"/>
+        <source>Untitled</source>
+        <translation>Unbenannt</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="742"/>
+        <source>&amp;%1 %2</source>
+        <translation>&amp;%1 %2</translation>
+    </message>
+    <message>
+        <location filename="../mainwindow.cpp" line="793"/>
         <source>Zoom: %1%</source>
         <translation>Zoom: %1%</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="741"/>
+        <location filename="../mainwindow.cpp" line="810"/>
         <source>Scripting</source>
         <translation>Skripting</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="750"/>
+        <location filename="../mainwindow.cpp" line="819"/>
         <source>Execute</source>
         <translation>Ausführen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="773"/>
+        <location filename="../mainwindow.cpp" line="842"/>
         <source>&amp;Bibles</source>
         <translation>&amp;Bibeln</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="776"/>
+        <location filename="../mainwindow.cpp" line="845"/>
         <source>&amp;Other</source>
         <translation>&amp;Andere</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="781"/>
+        <location filename="../mainwindow.cpp" line="850"/>
         <source>&amp;Choose Bible…</source>
         <translation>Bibel &amp;auswählen…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="783"/>
+        <location filename="../mainwindow.cpp" line="852"/>
         <source>&amp;Add Local Bible…</source>
         <translation>Lokale Bibel &amp;hinzufügen…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="807"/>
+        <location filename="../mainwindow.cpp" line="876"/>
         <source>Open &amp;Default Bible</source>
         <translation>&amp;Standardbibel öffnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="811"/>
+        <location filename="../mainwindow.cpp" line="880"/>
         <source>Open the general default bible in a new window</source>
         <translation>Die allgemeine Standardbibel in einem neuen Fenster öffnen</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="817"/>
+        <location filename="../mainwindow.cpp" line="886"/>
         <source>Default &amp;Bibles</source>
         <translation>Standard&amp;bibeln</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="845"/>
+        <location filename="../mainwindow.cpp" line="914"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="849"/>
+        <location filename="../mainwindow.cpp" line="918"/>
         <source>%1: not configured…</source>
         <translation>%1: nicht konfiguriert…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="852"/>
+        <location filename="../mainwindow.cpp" line="921"/>
         <source>%1: missing (%2)…</source>
         <translation>%1: fehlt (%2)…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="866"/>
+        <location filename="../mainwindow.cpp" line="935"/>
         <source>Choose Bible…</source>
         <translation>Bibel auswählen…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="868"/>
+        <location filename="../mainwindow.cpp" line="937"/>
         <source>Add Local Bible…</source>
         <translation>Lokale Bibel hinzufügen…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="876"/>
+        <location filename="../mainwindow.cpp" line="945"/>
         <source>Configure Default Bibles…</source>
         <translation>Standardbibeln konfigurieren…</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="889"/>
+        <location filename="../mainwindow.cpp" line="958"/>
         <source>No local bibles found</source>
         <translation>Keine lokalen Bibeln gefunden</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="914"/>
-        <location filename="../mainwindow.cpp" line="923"/>
-        <location filename="../mainwindow.cpp" line="951"/>
+        <location filename="../mainwindow.cpp" line="983"/>
+        <location filename="../mainwindow.cpp" line="992"/>
+        <location filename="../mainwindow.cpp" line="1020"/>
         <source>Bible</source>
         <translation>Bibel</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="915"/>
+        <location filename="../mainwindow.cpp" line="984"/>
         <source>The selected bible is not available.</source>
         <translation>Die ausgewählte Bibel ist nicht verfügbar.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="924"/>
+        <location filename="../mainwindow.cpp" line="993"/>
         <source>%1 cannot be opened:
 %2</source>
         <translation>%1 kann nicht geöffnet werden:
 %2</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="952"/>
+        <location filename="../mainwindow.cpp" line="1021"/>
         <source>The file cannot be opened as a bible.
 %1</source>
         <translation>Die Datei kann nicht als Bibel geöffnet werden.
 %1</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="983"/>
+        <location filename="../mainwindow.cpp" line="1052"/>
         <source>Default Bible</source>
         <translation>Standardbibel</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="984"/>
+        <location filename="../mainwindow.cpp" line="1053"/>
         <source>The configured %1 (%2) is not available.
 Please choose another bible.</source>
         <translation>Die konfigurierte %1 (%2) ist nicht verfügbar.
 Bitte wähle eine andere Bibel.</translation>
     </message>
     <message>
-        <location filename="../mainwindow.cpp" line="1012"/>
+        <location filename="../mainwindow.cpp" line="1081"/>
         <source>No general default bible is available.</source>
         <translation>Keine allgemeine Standardbibel verfügbar.</translation>
     </message>

@@ -75,8 +75,13 @@
     </property>
     <addaction name="action_Fullscreen"/>
     <addaction name="separator"/>
+    <addaction name="action_TabbedView"/>
     <addaction name="action_Cascade"/>
     <addaction name="action_Tile"/>
+    <addaction name="separator"/>
+    <addaction name="action_NextWindow"/>
+    <addaction name="action_PreviousWindow"/>
+    <addaction name="action_CloseWindow"/>
     <addaction name="separator"/>
     <addaction name="actionSymbols"/>
     <addaction name="actionScripts"/>
@@ -447,6 +452,38 @@
   <action name="action_Tile">
    <property name="text">
     <string>&amp;Tile</string>
+   </property>
+  </action>
+  <action name="action_TabbedView">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Ta&amp;bbed View</string>
+   </property>
+  </action>
+  <action name="action_NextWindow">
+   <property name="text">
+    <string>&amp;Next Window</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Tab</string>
+   </property>
+  </action>
+  <action name="action_PreviousWindow">
+   <property name="text">
+    <string>&amp;Previous Window</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+Tab</string>
+   </property>
+  </action>
+  <action name="action_CloseWindow">
+   <property name="text">
+    <string>C&amp;lose Window</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+W</string>
    </property>
   </action>
   <action name="action_Dictionaries">
