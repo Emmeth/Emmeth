@@ -102,6 +102,8 @@ set(EMMETH_SOURCES
     iconmanager.h
     zoomcontroller.cpp
     zoomcontroller.h
+    scriptfontsettings.cpp
+    scriptfontsettings.h
 )
 
 # --- UI Forms ---

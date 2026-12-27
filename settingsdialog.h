@@ -7,6 +7,7 @@
 #include <QComboBox>
 #include <QFont>
 #include <QMap>
+#include "scriptfontsettings.h"
 
 class QCheckBox;
 class QLabel;
@@ -33,7 +34,6 @@ public:
      *
      */
     ~SettingsDialog();
-    QFont latinFont;
 
     enum Page { GeneralPage = 0, BiblesPage = 1, LanguagesPage = 2 };
     /** Shows the given settings page. */
@@ -89,6 +89,8 @@ private:
     void closeDialog();
     QComboBox *cmbLanguages;
     QComboBox *cmbTheme;
+    QComboBox *m_scriptFontCombos[ScriptFontSettings::ScriptCount] = {};
+    QComboBox *m_scriptSizeCombos[ScriptFontSettings::ScriptCount] = {};
     void loadGeneralTab();
 };
 

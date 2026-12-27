@@ -12,6 +12,7 @@
 #include <QAction>
 #include <QComboBox>
 #include <QFontDatabase>
+#include "scriptfontsettings.h"
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -137,6 +138,8 @@ BibleWindow::BibleWindow(QWidget *parent)
     connect(m_zoom, &ZoomController::zoomChanged, this, &BibleWindow::updateZoomControls);
     connect(ResourceRegistry::instance(), &ResourceRegistry::resourcesChanged,
             this, &BibleWindow::populateResources);
+    connect(&ScriptFontSettings::instance(), &ScriptFontSettings::fontsChanged,
+            this, &BibleWindow::applyLanguageFont);
 
     populateResources();
     updateZoomControls();
@@ -363,16 +366,10 @@ void BibleWindow::resourceActivated(int index)
 
 void BibleWindow::applyLanguageFont()
 {
-    QFont font = m_view->font();
-    const QStringList families = QFontDatabase::families();
-    if(m_resource.language == QLatin1String("he") && families.contains(QStringLiteral("SBL Hebrew")))
-        font.setFamily(QStringLiteral("SBL Hebrew"));
-    else if(m_resource.language == QLatin1String("grc") && families.contains(QStringLiteral("SBL Greek")))
-        font.setFamily(QStringLiteral("SBL Greek"));
-    else
-        font.setFamily(QFont().family());
-    font.setPointSize(16);
-    m_view->setFont(font);
+    const auto script = ScriptFontSettings::scriptForLanguage(m_resource.language);
+    m_view->setFont(ScriptFontSettings::instance().font(script));
+    if(!m_rendered.html.isEmpty())
+        m_view->setHtml(m_rendered.html);
     m_zoom->reapply();
 }
 
