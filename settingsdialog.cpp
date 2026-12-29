@@ -12,12 +12,14 @@
 
 #include "settingsdialog.h"
 #include "thememanager.h"
+#include "scriptfontsettings.h"
 #include "biblechooserdialog.h"
 #include "defaultbiblesettings.h"
 #include "pathmanager.h"
 #include "resourceregistry.h"
 #include <QWidget>
 #include <QtWidgets>
+#include <QStandardItemModel>
 #include <QStringList>
 #include <QObject>
 #include <QSettings>
@@ -58,41 +60,103 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QWidget(parent)
     vBoxLayout->addWidget(cmbLanguages);
 
 
-    //layout for the general settings
-
-    //system wide font settings
-
-    //latin text font settings
-    //font family
-    QLabel *latinFontSettingsLabel = new QLabel(this);
-    latinFontSettingsLabel->setText(tr("Latin Font Settings"));
-    latinFontSettingsLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-
-    //XXX for testing create a font Dialog
-    QPushButton *fontDialogButton = new QPushButton(tr("Open Fonts Dialog"), this);
-
-    connect(fontDialogButton, SIGNAL(clicked()), this, SLOT(openFontDialog()) );
-
-    //Font
-    QFontComboBox *fontComboBox = new QFontComboBox(this);
-    fontComboBox->setWritingSystem(QFontDatabase::Latin);
-
-    //font size
-    QComboBox *fontSizeComboBox = new QComboBox(this); //TODO: declare in Header file
-    fontSizeComboBox->setEditable(true);
-    fontSizeComboBox->setInsertPolicy(QComboBox::InsertAlphabetically);
-    fontSizeComboBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    fontSizeComboBox->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
-
     QStringList fontSizes;
-    fontSizes << "8" << "9" << "10" << "11" << "12" << "14" << "16" << "18" << "20" << "22" << "24" << "26" << "28" << "36" << "48" << "72";
-    fontSizeComboBox->insertItems(0,fontSizes);
+    fontSizes << "8" << "9" << "10" << "11" << "12" << "14" << "16" << "18"
+              << "20" << "22" << "24" << "26" << "28" << "36" << "48" << "72";
 
-    QHBoxLayout *fontsLayout = new QHBoxLayout();
-    fontsLayout->addWidget(fontDialogButton);
-    fontsLayout->addWidget(latinFontSettingsLabel);
-    fontsLayout->addWidget(fontComboBox);
-    fontsLayout->addWidget(fontSizeComboBox);
+    static const QFontDatabase::WritingSystem kWritingSystems[] = {
+        QFontDatabase::Latin, QFontDatabase::Hebrew,
+        QFontDatabase::Greek, QFontDatabase::Syriac
+    };
+
+    static const QStringList kRecommended[] = {
+        // Latin
+        {QStringLiteral("Times New Roman"), QStringLiteral("Georgia"),
+         QStringLiteral("Gentium Plus"), QStringLiteral("Palatino"),
+         QStringLiteral("Cardo"), QStringLiteral("EB Garamond")},
+        // Hebrew
+        {QStringLiteral("SBL Hebrew"), QStringLiteral("Ezra SIL"),
+         QStringLiteral("Frank Ruehl"), QStringLiteral("David"),
+         QStringLiteral("Noto Sans Hebrew"), QStringLiteral("Noto Serif Hebrew")},
+        // Greek
+        {QStringLiteral("SBL Greek"), QStringLiteral("Gentium Plus"),
+         QStringLiteral("GFS Didot"), QStringLiteral("Cardo"),
+         QStringLiteral("Noto Sans"), QStringLiteral("Noto Serif")},
+        // Syriac
+        {QStringLiteral("Estrangelo Edessa"), QStringLiteral("Noto Sans Syriac"),
+         QStringLiteral("Serto Jerusalem"), QStringLiteral("East Syriac Adiabene"),
+         QStringLiteral("Serto Batnan")}
+    };
+
+    const QStringList allFamilies = QFontDatabase::families();
+
+    auto *fontsForm = new QFormLayout();
+    for(int i = 0; i < ScriptFontSettings::ScriptCount; ++i){
+        const auto script = static_cast<ScriptFontSettings::Script>(i);
+        const QFont current = ScriptFontSettings::instance().font(script);
+        const QStringList compatible = QFontDatabase::families(kWritingSystems[i]);
+
+        auto *fontCombo = new QComboBox(this);
+        fontCombo->setEditable(false);
+        fontCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        fontCombo->setMinimumContentsLength(20);
+
+        // Recommended fonts (only those actually installed)
+        bool hasRecommended = false;
+        for(const QString &family : kRecommended[i]){
+            if(allFamilies.contains(family)){
+                if(!hasRecommended){
+                    fontCombo->addItem(tr("— Recommended —"), QString());
+                    auto *model = qobject_cast<QStandardItemModel*>(fontCombo->model());
+                    if(model){
+                        auto *item = model->item(fontCombo->count() - 1);
+                        item->setEnabled(false);
+                        QFont headerFont = item->font();
+                        headerFont.setBold(true);
+                        item->setFont(headerFont);
+                    }
+                    hasRecommended = true;
+                }
+                fontCombo->addItem(family, family);
+            }
+        }
+
+        // All compatible fonts
+        fontCombo->addItem(hasRecommended ? tr("— All —") : tr("— Fonts —"), QString());
+        {
+            auto *model = qobject_cast<QStandardItemModel*>(fontCombo->model());
+            if(model){
+                auto *item = model->item(fontCombo->count() - 1);
+                item->setEnabled(false);
+                QFont headerFont = item->font();
+                headerFont.setBold(true);
+                item->setFont(headerFont);
+            }
+        }
+        for(const QString &family : compatible){
+            if(!kRecommended[i].contains(family))
+                fontCombo->addItem(family, family);
+        }
+
+        // Select current font
+        int idx = fontCombo->findData(current.family());
+        if(idx < 0) idx = fontCombo->findText(current.family());
+        if(idx >= 0) fontCombo->setCurrentIndex(idx);
+
+        auto *sizeCombo = new QComboBox(this);
+        sizeCombo->setEditable(true);
+        sizeCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+        sizeCombo->insertItems(0, fontSizes);
+        sizeCombo->setCurrentText(QString::number(current.pointSize()));
+
+        auto *row = new QHBoxLayout();
+        row->addWidget(fontCombo, 1);
+        row->addWidget(sizeCombo);
+
+        fontsForm->addRow(ScriptFontSettings::scriptName(script) + QLatin1Char(':'), row);
+        m_scriptFontCombos[i] = fontCombo;
+        m_scriptSizeCombos[i] = sizeCombo;
+    }
 
     QLabel *themeLabel = new QLabel(tr("Appearance"), this);
     cmbTheme = new QComboBox(this);
@@ -108,7 +172,7 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QWidget(parent)
     themeLayout->addStretch();
 
     QVBoxLayout *generalLayout = new QVBoxLayout();
-    generalLayout->addLayout(fontsLayout);
+    generalLayout->addLayout(fontsForm);
     generalLayout->addLayout(themeLayout);
     generalLayout->addStretch();
 
@@ -205,6 +269,16 @@ void SettingsDialog::saveSettings(){
         tm->setTheme(static_cast<ThemeManager::Theme>(cmbTheme->currentIndex()));
         tm->saveToSettings();
     }
+
+    for(int i = 0; i < ScriptFontSettings::ScriptCount; ++i){
+        const auto script = static_cast<ScriptFontSettings::Script>(i);
+        const QString family = m_scriptFontCombos[i]->currentData().toString();
+        if(family.isEmpty()) continue;
+        QFont font(family);
+        font.setPointSize(m_scriptSizeCombos[i]->currentText().toInt());
+        ScriptFontSettings::instance().setFont(script, font);
+    }
+    ScriptFontSettings::instance().saveToSettings();
 
     saveBibleSettings();
 
@@ -370,11 +444,6 @@ void SettingsDialog::saveButton(){
 }
 
 void SettingsDialog::openFontDialog(){
-    //opens the font dialog
-    bool ok;
-
-    QFont font = QFontDialog::getFont(&ok, QFont("Arial", 10), this, tr("Select Latin Font"));
-    latinFont = font; //TODO: refactor for general use.
 }
 
 void SettingsDialog::loadGeneralTab(){

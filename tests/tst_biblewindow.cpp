@@ -16,6 +16,7 @@
 #include "resourceregistry.h"
 #include "thememanager.h"
 #include "zoomcontroller.h"
+#include "scriptfontsettings.h"
 #include "testsupport.h"
 
 using Match = BibleWindow::ReferenceMatch;
@@ -139,7 +140,8 @@ private slots:
         QVERIFY(window.windowTitle().contains("Tanach.us XML"));
         QVERIFY(window.windowTitle().contains("Genesis"));
         QCOMPARE(window.textView()->layoutDirection(), Qt::RightToLeft);
-        QCOMPARE(window.textView()->font().pointSize(), 16);
+        QCOMPARE(window.textView()->font().pointSize(),
+                 ScriptFontSettings::instance().font(ScriptFontSettings::Hebrew).pointSize());
         QVERIFY(window.textView()->toPlainText().contains(QString::fromUtf8("\u05d9\u05db")));
     }
 

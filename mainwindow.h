@@ -133,11 +133,11 @@ private slots:
      *
      */
     void on_action_Cascade_triggered();
-    /**
-     * @brief
-     *
-     */
     void on_action_Tile_triggered();
+    void on_action_TabbedView_triggered(bool checked);
+    void on_action_NextWindow_triggered();
+    void on_action_PreviousWindow_triggered();
+    void on_action_CloseWindow_triggered();
     /**
      * @brief
      *
@@ -325,6 +325,7 @@ private:
     ZoomController *activeZoom() const;
     void activeWindowChanged();
     void updateZoomIndicator();
+    void updateWindowMenu();
 
     /** Editor of the active MDI window, or nullptr. */
     TextEditor *activeTextEditor() const;

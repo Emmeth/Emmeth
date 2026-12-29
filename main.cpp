@@ -11,6 +11,7 @@
  **********************************/
 #include "mainwindow.h"
 #include "thememanager.h"
+#include "scriptfontsettings.h"
 #include <QApplication>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -40,6 +41,7 @@ int main(int argc, char *argv[])
 
     ThemeManager themeManager;
     themeManager.loadFromSettings();
+    ScriptFontSettings::instance().loadFromSettings();
 
     MainWindow w;
     w.show();
